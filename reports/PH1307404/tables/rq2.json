@@ -1,0 +1,94 @@
+{
+  "ndvi": {
+    "metric": "ndvi",
+    "x": "wealth_index",
+    "alpha": 0.05,
+    "permutations": 999,
+    "seed": 42,
+    "n_cells": 875,
+    "n_isolates": 5,
+    "mean_neighbors": 4.566857142857143,
+    "mean_local_i": -0.5912683730832244,
+    "moran_bv_i": -0.5919448815192465,
+    "moran_bv_p_sim": 0.001,
+    "clusters": [
+      {
+        "cluster": "LL",
+        "n_cells": 6,
+        "pop_sum": 24815.6748046875,
+        "pop_share": 0.010539583462002218
+      },
+      {
+        "cluster": "LH",
+        "n_cells": 92,
+        "pop_sum": 216775.6063232422,
+        "pop_share": 0.09206780042662305
+      },
+      {
+        "cluster": "HL",
+        "n_cells": 167,
+        "pop_sum": 490094.2233276367,
+        "pop_share": 0.20815025227647957
+      },
+      {
+        "cluster": "HH",
+        "n_cells": 7,
+        "pop_sum": 13754.756469726562,
+        "pop_share": 0.005841848144496736
+      },
+      {
+        "cluster": "N/S",
+        "n_cells": 603,
+        "pop_sum": 1609081.1387252808,
+        "pop_share": 0.6834005156903984
+      }
+    ]
+  },
+  "gvi": {
+    "metric": "gvi",
+    "x": "wealth_index",
+    "alpha": 0.05,
+    "permutations": 999,
+    "seed": 42,
+    "n_cells": 875,
+    "n_isolates": 5,
+    "mean_neighbors": 4.566857142857143,
+    "mean_local_i": -0.35587818165497553,
+    "moran_bv_i": -0.3562853649291803,
+    "moran_bv_p_sim": 0.001,
+    "clusters": [
+      {
+        "cluster": "LL",
+        "n_cells": 19,
+        "pop_sum": 80725.63598632812,
+        "pop_share": 0.034285369416607696
+      },
+      {
+        "cluster": "LH",
+        "n_cells": 72,
+        "pop_sum": 126021.99145507812,
+        "pop_share": 0.053523400328313264
+      },
+      {
+        "cluster": "HL",
+        "n_cells": 110,
+        "pop_sum": 332090.4344482422,
+        "pop_share": 0.14104371041075547
+      },
+      {
+        "cluster": "HH",
+        "n_cells": 16,
+        "pop_sum": 24066.304321289062,
+        "pop_share": 0.010221314754183444
+      },
+      {
+        "cluster": "N/S",
+        "n_cells": 658,
+        "pop_sum": 1791617.0334396362,
+        "pop_share": 0.7609262050901401
+      }
+    ]
+  },
+  "agreement_n": 682,
+  "agreement_rate": 0.7794285714285715
+}

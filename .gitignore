@@ -1,0 +1,28 @@
+# environment / secrets
+.venv/
+.env
+.env.*
+!.env.example
+
+# data & models (large; see data/README.md for provenance)
+data/raw/**
+data/interim/**
+data/processed/**
+!data/README.md
+models/*.pth
+models/*.joblib
+reports/*/figures/barangay/
+app/
+
+# python / tooling
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+.DS_Store
+wandb/
+
+# docs: only the methodology is public
+docs/*
+!docs/methodology.md

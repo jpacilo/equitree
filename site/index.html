@@ -1,0 +1,878 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Equitree: Measuring urban green inequality at scale from satellite and street view imagery</title>
+    <meta name="description" content="Who lives near a city's greenery? A pilot study in Quezon City, Philippines, measuring greenery from satellites and street-level images and comparing it with a wealth proxy across 880 H3 cells, with the statistics explained step by step." />
+    <meta name="author" content="Joshua Paolo Acilo" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Equitree: Measuring urban green inequality at scale from satellite and street view imagery" />
+    <meta property="og:description" content="Satellite NDVI, a street-level Green View Index from a segmentation model, concentration indices and bivariate LISA for 2.4 million people in Quezon City, built to scale to other cities." />
+    <meta name="twitter:card" content="summary" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 30'%3E%3Cpath fill='%233d9354' d='M15 2 26 8.5v13L15 28 4 21.5v-13z'/%3E%3Cpath fill='%23f4f1e4' d='M15 8c-3.3 0-5 2.6-5 5.2 0 2.3 1.6 4 3.8 4.3V22h2.4v-4.5c2.2-.3 3.8-2 3.8-4.3C20 10.6 18.3 8 15 8z'/%3E%3C/svg%3E" />
+    <script>
+        // Apply a saved theme before first paint to avoid a flash.
+        try { const t = localStorage.getItem("theme"); if (t === "light" || t === "dark") document.documentElement.dataset.theme = t; } catch (e) {}
+    </script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css" integrity="sha384-n8MVd4RsNIU0tAv4ct0nTaAbDJwPJzDEaqSD1odI+WdtXRGWt2kTvGFasHpSy3SV" crossorigin="anonymous" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/5.24.1/maplibre-gl.min.css" integrity="sha512-KIMsMWIdnoG9OwZa+oaIafmbDonqck1UCmq+/zcUi2aaZ97N9QE6TqpTM+n36EO40HGh64hU/375zxtjx7WTyQ==" crossorigin="anonymous" />
+    <link rel="stylesheet" href="style.css" />
+    <!-- start the data downloads at once, in parallel with the libraries, instead of after them -->
+    <link rel="preload" href="data/summary.json" as="fetch" crossorigin />
+    <link rel="preload" href="data/cells.json" as="fetch" crossorigin />
+    <link rel="preload" href="data/panos.json" as="fetch" crossorigin />
+    <link rel="preload" href="data/bounds.json" as="fetch" crossorigin />
+    <link rel="preload" href="data/architecture.json" as="fetch" crossorigin />
+    <link rel="preload" href="data/scale.json" as="fetch" crossorigin />
+    <link rel="preload" href="data/audits.json" as="fetch" crossorigin />
+    <script defer src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js" integrity="sha384-CjloA8y00+1SDAUkjs099PVfnY2KmDC2BZnws9kh8D/lX1s46w6EPhpXdqMfjK6i" crossorigin="anonymous"></script>
+    <!-- map libraries load async: only the two maps wait for them, every other chart draws as soon as d3 and the data arrive -->
+    <script async id="lib-maplibre" src="https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/5.24.1/maplibre-gl.min.js" integrity="sha512-Ktl9Zvfa9ZNMY92eXRPU5/bEglvxKBLdiVPIyBJ5ubyCkggk64Kdl7AhiDc00p70+OxDzbj5TryToLw82/yb+A==" crossorigin="anonymous"></script>
+    <!-- deck.gl's standalone bundle reads H3 from globalThis.h3, so h3-js loads first -->
+    <script async id="lib-h3" src="https://cdn.jsdelivr.net/npm/h3-js@4.5.0/dist/h3-js.umd.js" integrity="sha384-btAksX4N/Qw1lEPyJQdtZC59TR3dvM7HgYngL8bCs7Dtysie9D3TiJ0GGFZBbXAy" crossorigin="anonymous"></script>
+    <script async id="lib-deck" src="https://cdn.jsdelivr.net/npm/deck.gl@9.4.2/dist.min.js" integrity="sha384-oJyBrWbHADg6XmcHj3WGQzUa7uBMe9iAcQAUngbIjH/RrtPGtAkvid7x/cRga7fk" crossorigin="anonymous"></script>
+    <script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js" integrity="sha384-XjKyOOlGwcjNTAIQHIpgOno0Hl1YQqzUOEleOLALmuqehneUG+vnGctmUb0ZY0l8" crossorigin="anonymous"></script>
+    <script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js" integrity="sha384-+VBxd3r6XgURycqtZ117nYw44OOcIax56Z4dCRWbxyPt0Koah1uHoK0o4+/RRE05" crossorigin="anonymous"
+        onload="renderMathInElement(document.body, { delimiters: [{ left: '\\[', right: '\\]', display: true }, { left: '\\(', right: '\\)', display: false }] })"></script>
+    <script type="module" src="js/main.js"></script>
+</head>
+<body>
+<button class="theme-toggle" id="theme-toggle" type="button" aria-label="Switch to dark mode">
+    <svg class="moon" viewBox="0 0 16 16" aria-hidden="true"><path d="M13.6 9.8A5.8 5.8 0 0 1 6.2 2.4a5.8 5.8 0 1 0 7.4 7.4Z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>
+    <svg class="sun" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="2.8" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M8 1.5v1.6M8 12.9v1.6M1.5 8h1.6M12.9 8h1.6M3.4 3.4l1.1 1.1M11.5 11.5l1.1 1.1M3.4 12.6l1.1-1.1M11.5 4.5l1.1-1.1" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+</button>
+<main>
+
+    <header class="intro">
+        <p class="eyebrow">MEng capstone/thesis and interactive technical report</p>
+        <h1>Equitree: Measuring urban green inequality at scale from satellite and street view imagery</h1>
+        <p class="authors">Joshua Paolo Acilo<sup>1</sup>, Lois Anne Leal<sup>2</sup>, Noel Jerome Borlongan<sup>2</sup>, Rhandley Cajote<sup>1</sup></p>
+        <p class="affil"><sup>1</sup> AI Graduate Program, University of the Philippines Diliman · <sup>2</sup> Philippine Space Agency</p>
+        <p class="lede">
+            Trees and other greenery cool streets, soften floods and are linked to better health, but they are rarely shared evenly across a city.
+            Equitree measures greenery two ways: from above, with Sentinel-2 satellite imagery, and from the street, with an AI
+            segmentation model run on <span data-claim="n_views">19,632</span> street-level images. It then asks how that greenery is shared between richer and poorer neighbourhoods,
+            and where the gaps are. The pilot covers <span data-claim="pop_m">2.37 million</span> people in Quezon City, the most populous city in the Philippines,
+            on a global hexagonal grid. The same steps can be re-run for any other city.
+            Every number on the page is drawn from the pipeline's outputs. Terms are explained in the <a href="#glossary">glossary</a>.
+        </p>
+    </header>
+
+    <!-- 1 · The problem ------------------------------------------------------------- -->
+    <section id="problem" aria-labelledby="h-problem">
+        <h2 id="h-problem"><span class="num">1</span>The problem</h2>
+        <div class="cols">
+            <p>
+                Urban greenery lowers surface and air temperatures, makes cities more
+                resilient to floods and heat, and is associated with better mental health and social cohesion. Who gets those benefits is a question of <b>environmental justice</b> <a class="cite" href="#ref-1">[1]</a>.
+                In many North American cities, tree cover rises with income, a pattern called the “luxury effect” <a class="cite" href="#ref-2">[2]</a>.
+                A global study of over 1,000 cities found that exposure to greenspace is much more unequal in the Global South than in the North <a class="cite" href="#ref-3">[3]</a>,
+                yet few studies look at the street-by-street scale where planning decisions are made.
+            </p>
+            <p>
+                How greenery is measured also changes the answer. Satellites see canopy from above; people on the street see trees, shrubs and green walls at eye level.
+                The two only partly agree, and relying on one source alone biases the result <a class="cite" href="#ref-4">[4]</a>. Equitree uses both. It measures
+                <b>exposure</b>, the greenery present where people live, rather than <b>access</b> to parks, which needs travel-time data and a definition of what
+                counts as usable public space.
+            </p>
+        </div>
+        <div class="rq">
+            <article><b>RQ1 · across people</b><p>How unequally is greenery exposure shared across wealth groups?</p></article>
+            <article><b>RQ2 · across space</b><p>Where are green inequities spatially concentrated?</p></article>
+        </div>
+        <div class="cols">
+            <p>
+                <b>Why Quezon City.</b> It is the largest city in Metro Manila by both population and area, with <span data-claim="n_brgy_city">142</span> barangays (the
+                smallest unit of local government) ranging from gated villages to dense informal settlements, the La Mesa watershed in the north and
+                the University of the Philippines campus. That range makes it a demanding pilot for a method meant to run on any city.
+            </p>
+            <p>
+                <b>What “scalable” means here.</b> Every input is either global and open (Sentinel-2, VIIRS night lights, Google Open Buildings, WorldPop, OpenStreetMap)
+                or available for most cities (Street View). The grid is Uber's H3, which tiles the whole planet, and a new city is a new configuration file.
+                Section <a href="#scale">7</a> sizes the same analysis for all of Metro Manila.
+            </p>
+        </div>
+        <div class="flow" aria-label="Pipeline">
+            <div><b>Grid</b>Cover the city with H3 hexagons and attach population, night lights, buildings and satellite NDVI to each.</div>
+            <div><b>Street images</b>Sample points along the road network and fetch four street-level views at each.</div>
+            <div><b>Segment</b>Label a wealth-stratified sample, train a model, and score the share of green pixels in every image.</div>
+            <div><b>Wealth proxy</b>Combine night lights and building density into one index with PCA.</div>
+            <div><b>Inequality</b>Concentration curves and indices (RQ1), bivariate local Moran's I (RQ2).</div>
+        </div>
+    </section>
+
+    <!-- 2 · Data and the grid ------------------------------------------------------ -->
+    <section id="grid" aria-labelledby="h-grid">
+        <h2 id="h-grid"><span class="num">2</span>Data on a hexagonal grid</h2>
+        <div class="cols">
+            <p>
+                Every layer is brought onto <b>H3 resolution 9</b>: hexagons of about 0.105 km² with edges about 200 m long, small enough
+                to separate a gated subdivision from the informal settlement next to it, large enough that each holds several street-level panoramas. Hexagons are
+                used rather than squares because all six neighbours of a hexagon share an edge and sit at the same distance from its centre, which keeps the
+                “who is next to whom” of Section <a href="#rq2">6</a> unambiguous. Each cell is identified by a 15-character index such as <code>89694ec2e8bffff</code>,
+                and that index is the geometry: the map below receives only indices and values and draws the hexagons itself.
+            </p>
+            <div class="table-wrap">
+                <table class="bench">
+                    <caption>Inputs, all aggregated to H3 resolution 9</caption>
+                    <thead><tr><th scope="col">Layer</th><th scope="col">Source</th><th scope="col" class="r">Resolution</th><th scope="col">Per cell</th></tr></thead>
+                    <tbody>
+                        <tr><td>NDVI (greenery from above)</td><td>Sentinel-2 SR, 2024 median</td><td class="r">10 m</td><td>mean</td></tr>
+                        <tr><td>GVI (greenery from the street)</td><td>Street View + segmentation model</td><td class="r">points</td><td>mean of panoramas</td></tr>
+                        <tr><td>Night-time lights</td><td>Suomi NPP VIIRS DNB, 2024 median of monthly composites</td><td class="r">500 m</td><td>log(1 + mean)</td></tr>
+                        <tr><td>Building density</td><td>Google Open Buildings v3</td><td class="r">footprints</td><td>% of area built</td></tr>
+                        <tr><td>Population</td><td>WorldPop 2020, UN-adjusted</td><td class="r">100 m</td><td>sum</td></tr>
+                        <tr><td>Boundaries</td><td>PSA / NAMRIA via HDX (2023)</td><td class="r">polygons</td><td>every barangay it touches</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <h3 class="sub">From city to analysis cells</h3>
+        <p class="caption-line">Each filter removes cells where a measure would be missing or meaningless. Switch the map to “Pipeline stage” to see which cells each step removed.</p>
+        <div class="funnel" id="funnel"></div>
+
+        <h3 class="sub">Explore the data</h3>
+        <p class="caption-line">Pick a layer and click a hexagon for its values. Hold Ctrl (⌘ on a Mac) and scroll to zoom, or use two fingers on a phone.</p>
+        <div class="panel map-panel">
+            <div class="toolbar">
+                <label class="field">Layer
+                    <select id="ex-layer" aria-label="Map layer">
+                        <option value="ndvi">Greenery from above (NDVI)</option>
+                        <option value="gvi">Greenery from the street (GVI)</option>
+                        <option value="wealth">Wealth proxy</option>
+                        <option value="pop">Population</option>
+                        <option value="ntl">Night-time lights</option>
+                        <option value="bd">Building density</option>
+                        <option value="c_ndvi">LISA clusters, wealth × NDVI</option>
+                        <option value="c_gvi">LISA clusters, wealth × GVI</option>
+                        <option value="stage">Pipeline stage</option>
+                    </select>
+                </label>
+                <span class="spacer"></span>
+                <span class="checks">
+                    <label><input type="checkbox" id="ex-raster" /> 20 m NDVI image</label>
+                    <label><input type="checkbox" id="ex-panos" /> Panoramas</label>
+                    <label><input type="checkbox" id="ex-brgy" checked /> Barangays</label>
+                </span>
+            </div>
+            <div class="map-wrap">
+                <div class="map" id="ex-map"><div class="map-legend" id="ex-legend"></div></div>
+                <aside class="map-side" id="ex-side" aria-live="polite"><p class="hint">Click a hexagon or a panorama dot.</p></aside>
+            </div>
+            <p class="map-note"><b>Panorama dots</b> are Google's own <span data-claim="n_panos_google">4,850</span> Street View panoramas. The
+                <span data-claim="n_user_spheres">57</span> photo spheres uploaded by Google Maps users (some indoors) are hidden here but kept in the results;
+                dropping them would move the street-level concentration index only from <span data-claim="ci_gvi_4">−0.1285</span> to <span data-claim="ci_gvi_no_spheres">−0.1289</span>.
+                Links may open newer imagery than the image that was scored.</p>
+            <p class="map-note">Basemap © OpenStreetMap contributors, OpenMapTiles, OpenFreeMap · NDVI: modified Copernicus Sentinel data (2024).</p>
+        </div>
+    </section>
+
+    <!-- 3 · Greenery ---------------------------------------------------------------- -->
+    <section id="greenery" aria-labelledby="h-green">
+        <h2 id="h-green"><span class="num">3</span>Greenery from above and from the street</h2>
+        <div class="cols">
+            <div>
+                <p>
+                    <b>From above: NDVI.</b> Healthy leaves absorb red light and reflect near-infrared strongly. The normalised difference vegetation index turns that contrast into one number per 10 m pixel, from −1 to 1. Bare roofs and roads sit near 0.1,
+                    dense canopy above 0.6. A year of Sentinel-2 images (<span data-claim="ndvi_year">2024</span>) is cloud-masked, keeping pixels the scene classification marks as vegetation, bare soil or unclassified, and reduced to a median; each cell takes the mean of its pixels.
+                </p>
+            </div>
+            <div class="eq-block">
+                \[ \mathrm{NDVI} = \frac{\rho_{\mathrm{NIR}} - \rho_{\mathrm{red}}}{\rho_{\mathrm{NIR}} + \rho_{\mathrm{red}}} = \frac{B8 - B4}{B8 + B4} \]
+                <p class="eq-note">\(\rho\) is surface reflectance; B8 (842 nm) and B4 (665 nm) are Sentinel-2's near-infrared and red bands.</p>
+            </div>
+        </div>
+
+        <div class="cols">
+            <p>
+                <b>From the street: Green View Index.</b> The GVI <a class="cite" href="#ref-5">[5]</a> is the share of a panoramic image that is/has
+                vegetation. Points were sampled at random along the drivable road network of OpenStreetMap, that is at least 100 m apart, giving
+                <span data-claim="n_sites">5,936</span> sites. Google Street View returned a panorama for <span data-claim="hit_rate">82.7%</span> of them,
+                and for each of the <span data-claim="n_panos">4,908</span> panoramas four views were taken, facing 0°, 90°, 180° and 270°, at 640×640 pixels, 90° field of view.
+                A panorama's GVI pools all four views; a cell's GVI is the mean over its panoramas, and cells with fewer than
+                <span data-claim="min_panos">3</span> panoramas are left out.
+            </p>
+            <div class="eq-block">
+                \[ \mathrm{GVI}_{\text{pano}} = \frac{\sum_{h} \#\{\text{green pixels in view } h\}}{\sum_{h} \#\{\text{pixels in view } h\}}, \qquad \mathrm{GVI}_{\text{cell}} = \frac{1}{m}\sum_{k=1}^{m} \mathrm{GVI}_{\text{pano},k} \]
+                <p class="eq-note">\(h\) runs over the four headings, \(k\) over the \(m \ge 3\) panoramas in the cell. Apart from a few examples with the model's masks in Section <a href="#rq2">6</a>,
+                    the street-level images are not shown on this page; each panorama on the map links to Google Maps instead.</p>
+            </div>
+        </div>
+        <figure class="chart-fig">
+            <figcaption><b>When the street-level images were taken</b><span class="muted">Number of images by capture year. Each site uses the latest panorama available
+                in September 2025; <span data-claim="share_2024">74%</span> of the images are from 2024, the same year as the NDVI.</span></figcaption>
+            <div class="chart" id="years"></div>
+        </figure>
+
+        <h3 class="sub">Teaching a model to see vegetation</h3>
+        <div class="cols">
+            <p>
+                <b>Labels.</b> A model trained mostly on leafy suburbs could miss the potted plants and vines of a dense neighbourhood, so labelling samples were
+                <b>stratified by wealth</b>: panoramas were grouped by night-light quintile × built-up level, and a sample of 5% are drawn from each group,
+                <span data-claim="n_label_panos">242</span> panoramas or <span data-claim="n_label_views">968</span> views. Each view was masked with
+                Segment Anything from a few clicked points, then checked and corrected by hand. Vegetation means anything a pedestrian sees as green,
+                trees, shrubs, grass and green walls, whether or not it is on public land.
+            </p>
+            <p>
+                <b>Split.</b> <span data-claim="n_train_panos">194</span> panoramas (<span data-claim="n_train_views">776</span> views) for training and validation,
+                <span data-claim="n_test_panos">48</span> (<span data-claim="n_test_views">192</span> views) held out for test, so no test data shares a panorama with a training image.
+                The test set is not fully separate in space: <span data-claim="test_cells_shared">7</span> of the <span data-claim="test_cells">47</span> hexagons that contain a test panorama
+                also contain a training panorama. Four methods were compared on the same test views, from a fixed threshold to two deep networks.
+            </p>
+        </div>
+        <div class="table-wrap">
+            <table class="bench" id="models-table"><caption>Vegetation segmentation on the 192 held-out test views</caption></table>
+        </div>
+        <p class="caption">mIoU and Dice are averaged over the two classes (vegetation and background). The vegetation column is the stricter number:
+            background is most of every image and easy to get right. The classical methods judge each pixel by its colour alone, without the shapes and surroundings a network learns to use.</p>
+
+        <div class="cols" style="margin-top: 28px">
+            <p>
+                <b>The champion: DeepLabV3 with a MobileNetV3 backbone.</b> MobileNetV3-Large <a class="cite" href="#ref-6">[6]</a> is a backbone built for phones,
+                made of cheap “bottleneck” blocks: expand the channels with a 1×1 convolution, filter each channel separately (depthwise), and optionally re-weight channels
+                (squeeze-and-excitation), then project back down. DeepLabV3 <a class="cite" href="#ref-7">[7]</a> keeps the last stages at 1/16 of the input size instead of
+                shrinking further, and adds <b>atrous spatial pyramid pooling</b> (ASPP): parallel 3×3 convolutions with gaps between their taps, which see context at
+                several scales without extra weights. Both networks start from COCO weights and get a new two-class head. Click a block to see its shapes.
+            </p>
+            <p>
+                The network has <span data-claim="params">11.0 million</span> parameters, and only
+                <span data-claim="params_bb_share">27%</span> of them are in the “lightweight” backbone. Most sit in the ASPP head's three 3×3 branches over 960 input channels.
+                There is also a mismatch: the head uses ASPP rates 12, 24 and 36 (torchvision's default), which the DeepLabV3 paper pairs with output stride 8; at output stride 16 it uses 6, 12 and 18. On the <span data-claim="feat_hw">40×40</span> map that a 640×640 street view produces here,
+                a rate-36 filter spans 73 cells and only <span data-claim="valid36">16%</span> of its taps land inside the map, so for most positions that branch behaves like a 1×1 convolution.
+                The DeepLabV3 paper describes this effect and adds the image-pooling branch to compensate <a class="cite" href="#ref-7">[7]</a>.
+            </p>
+        </div>
+        <div class="panel arch" id="arch">
+            <div class="arch-scroll"><svg id="arch-svg" aria-label="DeepLabV3-MobileNetV3 blocks"></svg></div>
+            <div class="arch-detail" id="arch-detail" aria-live="polite"></div>
+        </div>
+        <details class="data">
+            <summary>Every block, with sizes and parameter counts</summary>
+            <div class="table-wrap"><table class="bench" id="arch-table"></table></div>
+        </details>
+
+        <h3 class="sub">Training details</h3>
+        <div class="cols">
+            <p>
+                <b>Recipe.</b> The training views were split at random into <span data-claim="n_fit_views">620</span> for fitting and
+                <span data-claim="n_val_views">156</span> for validation; as a validation view can share a panorama with fitting views, validation only picks the checkpoint.
+                From the pretrained weights, the network minimises pixel-wise cross-entropy with Adam (learning rate 0.001, halved if validation stalls for two epochs),
+                in batches of 16 views at 640×640 pixels, without augmentation, for up to <span data-claim="n_epochs">12</span> epochs, keeping the best one by validation mIoU.
+            </p>
+            <p>
+                <b>Learning curves.</b> Starting pretrained, validation mIoU is <span data-claim="val_miou_e1">0.852</span> after one epoch and climbs to
+                <span data-claim="val_miou">0.912</span> at epoch <span data-claim="best_epoch">10</span>, while training keeps rising to <span data-claim="train_miou_last">0.955</span>.
+                The gap of <span data-claim="miou_gap">0.04</span> at the kept epoch is mild overfitting, and the dip to <span data-claim="val_miou_dip">0.890</span> at epoch 6 shows how
+                much a score moves on 156 views. The learning rate never halved and all 12 epochs ran. On the test views the kept model scores <span data-claim="test_miou">0.926</span>.
+            </p>
+        </div>
+        <div class="legend" id="train-legend"></div>
+        <div class="two-up level">
+            <figure class="chart-fig">
+                <figcaption><b>Loss</b><span class="muted">Pixel-wise cross-entropy, averaged per epoch; lower is better.</span></figcaption>
+                <div class="chart" id="train-loss"></div>
+            </figure>
+            <figure class="chart-fig">
+                <figcaption><b>mIoU</b><span class="muted">Overlap with the hand-made masks, averaged over vegetation and background; higher is better.</span></figcaption>
+                <div class="chart" id="train-iou"></div>
+            </figure>
+        </div>
+        <p class="caption">DeepLabV3-MobileNetV3 over its <span data-claim="n_epochs">12</span> training epochs, as logged during the run; the checkpoint kept is epoch <span data-claim="best_epoch">10</span>, the best on validation. Training scores are averaged over each epoch while the weights change; validation and test scores are measured after it.</p>
+
+        <h3 class="sub">How segmentation is scored</h3>
+        <div class="explainer">
+            <div class="seg-play">
+                <p class="caption-line" style="margin-bottom: 8px">The green blob is the hand-made label; the dashed circle is a prediction. Drag the circle, or its handle to resize it.</p>
+                <svg id="seg-svg" viewBox="0 0 320 240" aria-label="Prediction and label overlap"></svg>
+            </div>
+            <div>
+                <div class="eq-block" style="margin-bottom: 12px">
+                    \[ \mathrm{IoU} = \frac{TP}{TP + FP + FN} \]
+                    \[ \mathrm{Dice} = \frac{2\,TP}{2\,TP + FP + FN} = \frac{2\,\mathrm{IoU}}{1 + \mathrm{IoU}} \]
+                    <p class="eq-note">TP: label and prediction both say vegetation. FP: only the prediction does. FN: only the label does. mIoU averages IoU over the classes.</p>
+                </div>
+                <div class="readouts" id="seg-readouts"></div>
+                <p class="note" id="seg-note"></p>
+            </div>
+        </div>
+
+        <h3 class="sub">Sensitivity analysis: does the result survive fewer images?</h3>
+        <div class="cols">
+            <p>
+                <b>Why it matters.</b> Every view is a paid image request, so the cost of a street-level survey grows with views per panorama times panoramas per cell.
+                The original GVI used 18 images per site, six headings at three pitches <a class="cite" href="#ref-5">[5]</a>; this study uses four level views, which already
+                miss canopy straight overhead. Four views of the same panorama differ from one another (standard deviation
+                <span data-claim="v_sd_within">0.108</span>) almost as much as panoramas differ from each other (<span data-claim="v_sd_between">0.115</span>).
+                So how far does the result move with fewer images? To find out, the study is rerun on subsamples of its own images, fewer views per panorama
+                and fewer panoramas per cell, with cells, population and wealth held fixed.
+            </p>
+            <p>
+                <b>What changes.</b> Using a single heading for every panorama, cells keep a rank correlation of <span data-claim="v_rho1_lo">0.82</span> to
+                <span data-claim="v_rho1_hi">0.84</span> with the four-view estimate, and the city index stays between <span data-claim="v_ci1_lo">−0.138</span> and
+                <span data-claim="v_ci1_hi">−0.121</span>. Two opposite headings reach <span data-claim="v_rho2opp_lo">0.96</span> to <span data-claim="v_rho2opp_hi">0.97</span>,
+                about as good as three; two neighbouring headings reach only <span data-claim="v_rho2adj_lo">0.91</span> to <span data-claim="v_rho2adj_hi">0.92</span>.
+                For the same number of images, more panoramas beat more views: three panoramas with one view each rank cells better (ρ = <span data-claim="v_m3n1">0.73</span>)
+                than one panorama with four (<span data-claim="v_m1n4">0.64</span>).
+            </p>
+        </div>
+        <div class="explainer">
+            <div class="view-play">
+                <p class="caption-line" style="margin-bottom: 8px">One panorama in four views, each 90° wide. Click a view to leave it out or add it back.</p>
+                <div class="toolbar" style="margin: 0 0 6px">
+                    <span class="seg" role="radiogroup" aria-label="Example panorama" id="views-pick">
+                        <button role="radio" data-pick="uneven" aria-checked="true">Uneven street</button>
+                        <button role="radio" data-pick="typical" aria-checked="false">Typical street</button>
+                        <button role="radio" data-pick="random" aria-checked="false">Random</button>
+                    </span>
+                </div>
+                <svg id="views-compass" aria-label="The four views of one panorama, coloured by their GVI"></svg>
+                <p class="note" id="views-pano"></p>
+            </div>
+            <div>
+                <div class="eq-block" style="margin-bottom: 12px">
+                    \[ \mathrm{GVI}_{\text{pano}}(S) = \frac{1}{|S|}\sum_{h \in S} \mathrm{GVI}_h, \qquad S \subseteq \{0^\circ, 90^\circ, 180^\circ, 270^\circ\} \]
+                    <p class="eq-note">Every view has 640×640 pixels, so pooling pixels equals averaging views. The same subset \(S\) is used for every panorama; cells, population weights and
+                        the wealth ranking stay as in the main analysis, so only the greenery estimate changes.</p>
+                </div>
+                <div class="readouts" id="views-readouts"></div>
+                <p class="note" id="views-note"></p>
+            </div>
+        </div>
+        <ul class="bullets">
+            <li><b>The inequality finding survives subsampling.</b> Across all 15 ways to choose views (4 single views, 6 pairs, 4 sets of three, and all four), applied to all <span data-claim="v_n_panos">4,907</span> panoramas,
+                the concentration index of street greenery (GVI) stays between <span data-claim="v_ci_sub_lo">−0.138</span> and <span data-claim="v_ci_sub_hi">−0.121</span> (all four views: <span data-claim="v_ci_pub">−0.129</span>),
+                far from 0, which would mean no inequality. Fewer views make single cells noisier, not the city-wide finding weaker.</li>
+        </ul>
+        <figure class="chart-fig">
+            <figcaption><b>Same budget: more views, or more panoramas?</b><span class="muted">Rows: views per panorama. Columns: panoramas kept per cell (an H3 hexagon of about 0.1 km²).
+                Big number: how closely cells keep their order from all four views (Spearman ρ, 1 = same order). Small print: images per cell, typical change in a cell's GVI.
+                <span data-claim="v_draws">200</span> random draws; the outlined row matches the views picked above.</span></figcaption>
+            <div class="chart" id="views-grid"></div>
+        </figure>
+        <p class="caption"><b>For a fixed number of images, sampling more panoramas is more efficient than sampling more views.</b> With three images per cell, three panoramas with one view each keep ρ = <span data-claim="v_m3n1">0.73</span>;
+            one panorama with three views keeps only <span data-claim="v_m1n3">0.62</span>. <b>That is also why a cell needs at least three panoramas:</b> with all four views, ρ falls from
+            <span data-claim="v_m3n4">0.90</span> on three to <span data-claim="v_m2n4">0.80</span> on two and <span data-claim="v_m1n4">0.64</span> on one. The city index stays between
+            <span data-claim="v_ci_all_lo">−0.16</span> and <span data-claim="v_ci_all_hi">−0.10</span> in every square.</p>
+    </section>
+
+    <!-- 4 · Wealth ------------------------------------------------------------------- -->
+    <section id="wealth" aria-labelledby="h-wealth">
+        <h2 id="h-wealth"><span class="num">4</span>A proxy for wealth</h2>
+        <div class="cols">
+            <p>
+                Household income is not published for areas this small, so the study uses two satellite-derived signals of economic activity, an established approach
+                where survey data are too coarse <a class="cite" href="#ref-8">[8]</a>: <b>night-time lights</b> (log radiance from the VIIRS day/night band on the Suomi NPP satellite)
+                and <b>building density</b> (share of the cell covered by building footprints).
+            </p>
+            <p>
+                Both are standardised, and the wealth proxy is their first principal component, oriented such that higher means brighter and more built-up. With only two
+                standardised inputs, PCA has a closed form whatever the data: the sum of the two z-scores divided by \(\sqrt 2\). So the two inputs
+                always get equal weight, and neither can dominate. Their weak correlation (\(r = \) <span data-claim="r_ntl_bd">0.221</span>; the component explains
+                <span data-claim="evr">61.0%</span> of the variance) means the proxy averages two fairly different signals rather than summarising one shared one.
+            </p>
+        </div>
+        <div class="explainer">
+            <figure class="chart-fig" style="margin: 0">
+                <figcaption><b>The two inputs, standardised</b><span class="muted">Each dot is a cell, coloured by its wealth proxy. The line is the first principal component;
+                    projecting onto it gives the index.</span></figcaption>
+                <div class="chart" id="pca-chart"></div>
+            </figure>
+            <div>
+                <div class="eq-block">
+                    \[ W_i = \frac{z^{\mathrm{NTL}}_i + z^{\mathrm{bld}}_i}{\sqrt{2}}, \qquad \frac{\lambda_1}{\lambda_1 + \lambda_2} = \frac{1 + r}{2} \]
+                    <p class="eq-note">\(r\): correlation of the two z-scores. For any \(r\), both of the PCA loadings are \(1/\sqrt 2 \approx 0.707\).</p>
+                </div>
+                <div class="callout" style="margin-top: 16px">
+                    <p>What the wealth proxy measures is really <b>urban advantage</b> (bright, dense, central), not household income: a gated village with large gardens can rank “poorer” than a
+                        commercial strip. Building density also displaces vegetation (correlation with NDVI <span data-claim="corr_ndvi_bd">−0.76</span>), so some of any
+                        pro-poor greenery result is built in; Section <a href="#rq1">5</a> tests how much.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 5 · RQ1 ----------------------------------------------------------------------- -->
+    <section id="rq1" aria-labelledby="h-rq1">
+        <h2 id="h-rq1"><span class="num">5</span>RQ1: how unequally is greenery shared?</h2>
+        <div class="cols">
+            <p>
+                Inequality measures come from economics and health research, where the question “how unevenly is it spread?” differs from
+                “is it spread unevenly <i>by wealth</i>?” The <b>Lorenz curve</b> answers the first: line people up from least to most greenery and plot the cumulative
+                share of greenery against the cumulative share of people. Its gap from the diagonal, doubled, is the <b>Gini index</b>.
+            </p>
+            <p>
+                The <b>concentration curve</b> <a class="cite" href="#ref-9">[9]</a> answers “is it spread unevenly by wealth?”. People are lined up by <b>wealth</b> (proxy), poorest first, and the curve plots the share of greenery
+                exposure held by the poorest \(p\) of the population. A curve above the diagonal means the poor hold more than their share (pro-poor),
+                below it the rich do (pro-rich). The <b>concentration index</b> is twice the area between the diagonal and the curve, negative when the curve is above.
+            </p>
+        </div>
+        <div class="cols">
+            <div class="eq-block">
+                \[ \mathrm{CI} = 1 - 2\int_0^1 C(p)\,dp \;\approx\; 1 - \sum_{i=1}^{n} (p_i - p_{i-1})(C_i + C_{i-1}) \]
+                <p class="eq-note">H3 cells sorted by wealth, poorest first. \(p_i\) is the cumulative population share, \(C_i\) the cumulative share of exposure \(e_i = g_i \cdot \mathrm{pop}_i\)
+                    (greenery times people), with \(p_0 = C_0 = 0\). The sum is the trapezoid rule used by the pipeline.</p>
+            </div>
+            <div class="eq-block">
+                \[ \mathrm{CI} = \frac{2}{\mu}\,\mathrm{cov}_w(g, R), \qquad R_i = p_{i-1} + \tfrac{1}{2}\,w_i \]
+                <p class="eq-note">The same number as a population-weighted covariance between greenery \(g\) and fractional wealth rank \(R\), with weights \(w_i\) the population shares and
+                    \(\mu\) the weighted mean <a class="cite" href="#ref-10">[10]</a>. Computed both ways from the data: <span data-claim="ci_ndvi_4">−0.1654</span> and <span data-claim="ci_cov_ndvi_4">−0.1654</span> for NDVI.</p>
+            </div>
+        </div>
+        <div class="cols">
+            <p>
+                <b>Reading it.</b> The CI runs from −1 (all greenery with the poorest person) to +1 (all with the richest). Its absolute value can never exceed the Gini index of greenery,
+                and equals it only if ranking people by wealth and by greenery gives the same order. So the Gini is the ceiling, and \(|\mathrm{CI}|\,/\,\text{Gini}\) says how much of greenery's
+                inequality runs along the wealth gradient.
+            </p>
+            <p>
+                <b>Two cautions.</b> The CI is unchanged if greenery is rescaled (NDVI × 2) but not if it is shifted (NDVI + 0.1), so for variables with an arbitrary zero, such as NDVI,
+                its size depends on that zero. Erreygers' correction <a class="cite" href="#ref-11">[11]</a> rescales it by the variable's bounds; it is reported below as a check, not as the headline.
+            </p>
+        </div>
+
+        <h3 class="sub">Build a random green city</h3>
+        <p class="caption-line">A toy city of five equally populated neighbourhoods, poorest on the left. Drag a bar to set its greenery, or pick a pattern.
+            The curve below stacks the bars from left to right, so each bar sets the slope of the segment beneath it.</p>
+        <div class="panel toy">
+            <div class="toolbar">
+                <span class="seg" role="radiogroup" aria-label="Preset" id="toy-preset">
+                    <button role="radio" data-preset="equal" aria-checked="false">Equal</button>
+                    <button role="radio" data-preset="prorich" aria-checked="false">Pro-rich</button>
+                    <button role="radio" data-preset="propoor" aria-checked="true">Pro-poor</button>
+                    <button role="radio" data-preset="random" aria-checked="false" title="Draw a new random city on each click">Random</button>
+                </span>
+                <span class="spacer"></span>
+                <span class="field">Order by
+                    <span class="seg" role="radiogroup" aria-label="Order neighbourhoods by" id="toy-order">
+                        <button role="radio" data-order="wealth" aria-checked="true">Wealth</button>
+                        <button role="radio" data-order="green" aria-checked="false">Greenery</button>
+                    </span>
+                </span>
+            </div>
+            <div class="legend" id="toy-legend"></div>
+            <div class="chart" id="toy-chart"></div>
+            <div class="readouts" id="toy-readouts"></div>
+            <p class="note" id="toy-note"></p>
+        </div>
+
+        <h3 class="sub">Quezon City</h3>
+        <div class="cols">
+            <p>
+                Across the <span data-claim="n_cells">880</span> cells, both curves sit above the diagonal: CI = <span data-claim="ci_ndvi_3">−0.165</span> for satellite greenery and
+                <span data-claim="ci_gvi_3">−0.129</span> for street-level greenery. The poorest 20% of residents hold <span data-claim="share_p20_ndvi">29.8%</span> of NDVI exposure and
+                <span data-claim="share_p20_gvi">27.6%</span> of GVI exposure; the richest 20% hold <span data-claim="share_r20_ndvi">13.1%</span> and <span data-claim="share_r20_gvi">14.3%</span>.
+                The gradient is steeper from above than from the street, partly by construction: building density, half of the wealth proxy, crowds out canopy more than
+                street-level greenery (correlation <span data-claim="corr_ndvi_bd">−0.76</span> with NDVI, <span data-claim="corr_gvi_bd">−0.48</span> with GVI).
+            </p>
+            <p>
+                Greenery is also unequal in itself (Gini <span data-claim="gini_ndvi">0.209</span> for NDVI, <span data-claim="gini_gvi">0.273</span> for GVI). For NDVI, most of that
+                inequality runs along the wealth gradient (\(|\mathrm{CI}|\,/\,\text{Gini} = \) <span data-claim="ratio_ndvi">0.79</span>); for GVI, less than half does (<span data-claim="ratio_gvi">0.47</span>).
+                Street-level greenery differs widely between neighbourhoods of similar wealth, so factors other than wealth, likely street design and local planting, shape most of it.
+            </p>
+        </div>
+        <div class="panel">
+            <div class="toolbar">
+                <label class="field">Area
+                    <select id="cc-area" aria-label="City or barangay"></select>
+                </label>
+                <span class="note" id="cc-note" style="margin: 0"></span>
+            </div>
+            <div class="two-up level">
+                <figure class="chart-fig">
+                    <figcaption><b>Concentration curves</b><span class="muted">Cumulative share of greenery exposure against cumulative population, poorest first. Shaded: the area the CI doubles.</span></figcaption>
+                    <div class="legend" id="cc-legend"></div>
+                    <div class="chart" id="cc-chart"></div>
+                </figure>
+                <figure class="chart-fig">
+                    <figcaption><b>Greenery by wealth quintile</b><span class="muted">Cell values in each fifth of cells by city-wide wealth, poorest (Q1) to richest (Q5). Box: middle half, line: median, ringed dot: population-weighted mean.</span></figcaption>
+                    <div class="legend" id="q-legend"></div>
+                    <div class="chart" id="q-chart"></div>
+                </figure>
+            </div>
+            <p class="caption">Barangay curves keep the city-wide wealth ranking, so they show how greenery is shared between the relatively poorer and richer parts of that barangay. Box plots: whiskers reach the furthest cells within 1.5 box-heights, open circles lie beyond; quintiles with fewer than five cells show the cells themselves, and a barangay may have none in some fifths.</p>
+        </div>
+
+        <h3 class="sub">At the barangay level</h3>
+        <div class="cols">
+            <p>
+                <span data-claim="n_brgy">78</span> of the <span data-claim="n_brgy_city">142</span> barangays cover at least <span data-claim="min_cells_brgy">10</span> grid cells and get their own index.
+                Most follow the city: <span data-claim="n_prorich_ndvi">6</span> lean pro-rich for NDVI and <span data-claim="n_prorich_gvi">12</span> for GVI, holding
+                <span data-claim="pop_prorich_ndvi">4.6%</span> and <span data-claim="pop_prorich_gvi">10.0%</span> of these barangays' residents. For street greenery the range is wide, from
+                <span data-claim="brgy_min_gvi">−0.28</span> in <span data-claim="brgy_min_gvi_name">Talayan</span> to <span data-claim="brgy_max_gvi">+0.23</span> in <span data-claim="brgy_max_gvi_name">Santol</span>.
+            </p>
+            <p>
+                Barangay indices rest on far fewer cells than the city's, some on fewer than ten analysis cells, so small ones should be read as descriptive.
+                The barangay is still the right unit to report: it is where budgets for street trees and pocket parks are set, and a barangay-level CI can be
+                tracked year on year alongside planting targets. Click a dot to see its curve above.
+            </p>
+        </div>
+        <figure class="chart-fig panel">
+            <div class="toolbar" style="margin-top: 0">
+                <span class="seg" role="radiogroup" aria-label="Sort barangays" id="bd-sort">
+                    <button role="radio" data-sort="gvi" aria-checked="true">Sort by GVI index</button>
+                    <button role="radio" data-sort="ndvi" aria-checked="false">Sort by NDVI index</button>
+                    <button role="radio" data-sort="pop" aria-checked="false">Sort by population</button>
+                </span>
+            </div>
+            <div class="legend" id="bd-legend"></div>
+            <div class="chart" id="bd-chart"></div>
+        </figure>
+
+        <h3 class="sub">How sure can we be?</h3>
+        <div class="cols">
+            <p>
+                <b>Sampling uncertainty.</b> Resampling the 880 cells 2,000 times gives a 95% interval for the city CI of
+                <span data-claim="boot_ndvi">−0.178 to −0.152</span> (NDVI) and <span data-claim="boot_gvi">−0.147 to −0.110</span> (GVI). The neighbouring cells are not independent, so the intervals were
+                recomputed resampling whole barangays instead: <span data-claim="bootb_ndvi">−0.190 to −0.139</span> and <span data-claim="bootb_gvi">−0.166 to −0.095</span>. Every resample stays below zero.
+            </p>
+            <p>
+                <b>The proxy.</b> Ranking cells by each input on its own keeps the sign. With night lights alone, which has no mechanical link to green space, the GVI index
+                shrinks to <span data-claim="ci_ntl_gvi">−0.074</span>, about half its size with the full proxy; with building density alone it stays at <span data-claim="ci_bd_gvi">−0.133</span>.
+                For satellite greenery, night lights alone give <span data-claim="ci_ntl_ndvi">−0.115</span> against <span data-claim="ci_ndvi_3">−0.165</span>.
+                So part of both results comes through density's competition with vegetation, but not all of it. Erreygers' corrected index is
+                <span data-claim="err_ndvi">−0.079</span> (NDVI on [−1, 1]) and <span data-claim="err_gvi">−0.072</span> (GVI on [0, 1]).
+            </p>
+        </div>
+        <div class="table-wrap">
+            <table class="bench" id="robust-table"><caption>City concentration index under different choices</caption></table>
+        </div>
+    </section>
+
+    <!-- 6 · RQ2 ----------------------------------------------------------------------- -->
+    <section id="rq2" aria-labelledby="h-rq2">
+        <h2 id="h-rq2"><span class="num">6</span>RQ2: where are the gaps?</h2>
+        <div class="cols">
+            <p>
+                The concentration index summarises a city in one number; it says nothing about <i>where</i>. For that the study uses the <b>bivariate local Moran's I</b>
+                <a class="cite" href="#ref-12">[12]</a>, which asks of each cell: how does its wealth compare with the greenery of its <b>neighbours</b>?
+                Neighbours are the cells sharing an edge (the H3 “1-ring”), and the neighbours' greenery is averaged, the <b>spatial lag</b>.
+            </p>
+            <p>
+                Both variables are z-scored. A cell whose wealth and neighbours' greenery are both above average is <b>HH</b>, both below <b>LL</b>; <b>LH</b> is a poorer cell
+                surrounded by greenery, <b>HL</b> a wealthier cell with little greenery around it. A cell is only labelled if its local statistic is unlikely under random rearrangement
+                (below); the rest are not significant (N/S). <span data-claim="n_isolates">5</span> cells with no neighbour in the set are left out, leaving <span data-claim="n_lisa">875</span>.
+            </p>
+        </div>
+        <div class="cols">
+            <div class="eq-block">
+                \[ I_i = \frac{n-1}{n}\; z^{x}_i \sum_{j} w_{ij}\, z^{y}_j, \qquad w_{ij} = \frac{1}{|N(i)|}\ \text{for}\ j \in N(i) \]
+                <p class="eq-note">\(x\): wealth proxy, \(y\): NDVI or GVI, both z-scored over the 875 cells. \(N(i)\) is the 1-ring of cell \(i\) (on average
+                    <span data-claim="mean_nb">4.57</span> neighbours here), so \(\sum_j w_{ij} z^y_j\) is the mean of the neighbours' greenery. This is the definition in <a href="https://pysal.org/esda/">esda</a>, the PySAL package the study uses.</p>
+            </div>
+            <div class="eq-block">
+                \[ I_{BV} = \frac{1}{n}\sum_i z^{x}_i\,(W z^{y})_i, \qquad p_i = \frac{1 + \#\{I_i^{*} \text{ at least as extreme as } I_i\}}{1 + R} \]
+                <p class="eq-note">The global statistic is the slope of neighbours' greenery on own wealth: <span data-claim="moran_ndvi">−0.592</span> for NDVI and <span data-claim="moran_gvi">−0.356</span> for GVI,
+                    both with \(p = 0.001\), the smallest possible with \(R = 999\) permutations. For each cell, \(I_i^*\) recomputes \(I_i\) with its own wealth fixed and its neighbours drawn at random from the other cells.</p>
+            </div>
+        </div>
+
+        <div class="panel map-panel">
+            <div class="toolbar">
+                <span class="seg" role="radiogroup" aria-label="Greenery measure" id="lisa-metric">
+                    <button role="radio" data-m="ndvi" aria-checked="true">Wealth × NDVI</button>
+                    <button role="radio" data-m="gvi" aria-checked="false">Wealth × GVI</button>
+                </span>
+                <label class="field">Significance
+                    <select id="lisa-rule" aria-label="Significance rule">
+                        <option value="two_sided" selected>Two-sided p &lt; 0.05</option>
+                        <option value="fdr">Two-sided, 5% false discovery rate (9,999 permutations)</option>
+                    </select>
+                </label>
+            </div>
+            <div class="map-wrap">
+                <div class="map" id="lisa-map"><div class="map-legend" id="lisa-legend"></div></div>
+                <aside class="map-side" id="lisa-side" aria-live="polite"></aside>
+            </div>
+            <p class="map-note">Click any cell to see its statistic and p-values, and a fresh permutation test run in your browser.</p>
+        </div>
+
+        <div class="two-up">
+            <figure class="chart-fig">
+                <figcaption><b>Moran scatter</b><span class="muted">Own wealth (z) against neighbours' mean greenery (z). The slope of the line is the global \(I_{BV}\). Coloured: significant cells under the selected rule.</span></figcaption>
+                <div class="chart" id="moran-chart"></div>
+            </figure>
+            <div>
+                <div class="table-wrap"><table class="bench" id="lisa-table"><caption>Cells and residents in each cluster</caption></table></div>
+                <p class="caption" id="lisa-caption"></p>
+            </div>
+        </div>
+
+        <div class="cols" style="margin-top: 24px">
+            <p>
+                <b>With a two-sided test at 5%</b>, the pattern mirrors RQ1. The most common clusters are HL, wealthier cells with little greenery nearby
+                (<span data-claim="hl_ndvi">130</span> cells for NDVI), which fill the dense south and south-west (Manresa, Socorro, Tatalon, Apolonio Samson), and LH,
+                poorer cells next to green land (<span data-claim="lh_ndvi">66</span>), along the eastern edge (Batasan Hills, Payatas, Bagong Silangan) and in the north.
+                The LH group also shows the proxy's blind spot: <span data-claim="lh_upcampus">24</span> of its cells are the University of the Philippines campus, which is dim and sparsely built,
+                not poor. LL cells, poorer areas with little greenery around them and the obvious priority for greening, are rare: <span data-claim="ll_ndvi">4</span> for NDVI and
+                <span data-claim="ll_gvi">11</span> for GVI, mostly in Holy Spirit, Commonwealth and Batasan Hills. The two measures give the same label to <span data-claim="agree">81.5%</span> of cells.
+            </p>
+            <p>
+                <b>How many tests?</b> The map runs 875 tests at once, so about 44 cells would pass at 5% by chance alone. The stricter option holds the false discovery
+                rate at 5% <a class="cite" href="#ref-13">[13]</a>, with 9,999 permutations so that small p-values can be resolved. Under it, <span data-claim="fdr_ndvi">97</span> NDVI cells remain significant: the south-western HL core holds, while most surviving LH cells are on the UP campus,
+                but only <span data-claim="fdr_gvi">28</span> GVI cells and no LL cells. The street-level cluster map is exploratory.
+            </p>
+        </div>
+
+        <h3 class="sub">Street audits: what HH and LL streets look like to the model</h3>
+        <div class="cols">
+            <p>
+                Each strip is one panorama, with the model's vegetation mask in green.
+                The number under each view is the GVI (%), the share the model calls vegetation in the semantic segmentation task.
+            </p>
+            <p>
+                First letter: the cell's own wealth; second: its neighbours' street greenery. So <b>HH</b> is a wealthier cell in a green neighbourhood, <b>LL</b> a poorer
+                cell in a bare one, though its own street can be green.
+            </p>
+        </div>
+        <div class="panel">
+            <div class="toolbar audit-tools">
+                <label class="checks"><input type="checkbox" id="audit-mask" checked> Show the model's vegetation mask</label>
+            </div>
+            <div class="audits" id="audits"></div>
+            <p class="map-note">Street-level images © Google. Vegetation masks predicted by the Equitree segmentation model (DeepLabV3 + MobileNetV3).</p>
+        </div>
+    </section>
+
+    <!-- 7 · Scale -------------------------------------------------------------------- -->
+    <section id="scale" aria-labelledby="h-scale">
+        <h2 id="h-scale"><span class="num">7</span>From pilot to region</h2>
+        <div class="cols">
+            <p>
+                Quezon City is the pilot city. Adding the next costs a config file and compute. Every step reads a city YAML (boundary, years, sampling and
+                model settings), and every intermediate is keyed by city, and the global H3 grid makes neighbouring cities line up cell for cell. The segmentation model can be reused
+                as is, or checked first on a small labelled sample.
+            </p>
+            <p>
+                <b>Metro Manila</b> has <span data-claim="mm_cities">16</span> cities and about <span data-claim="mm_pop">12.7 million</span> people (WorldPop 2020) on
+                <span data-claim="mm_cells">5,233</span> cells. At the pilot's <span data-claim="views_per_cell">13</span> images per cell, that is about
+                <span data-claim="mm_views">67,000</span> images and <span data-claim="mm_minutes">50</span> minutes of inference on a laptop GPU (Apple M3 Pro), where the pilot's inference ran. Spatial statistics should be run on
+                the new grid, since few barangays have neighbours across city lines.
+            </p>
+        </div>
+        <figure class="chart-fig">
+            <figcaption><b>Metro Manila on the same grid</b><span class="muted">Every hexagon is one resolution-9 H3 cell, on GADM city boundaries. Residents are WorldPop 2020 totals for whole cities, not just cells that would be analysed.</span></figcaption>
+            <div class="legend" id="scale-legend"></div>
+            <div class="scale-wrap">
+                <div class="chart scale-map" id="scale-chart"></div>
+                <div class="scale-side" id="scale-side"></div>
+            </div>
+        </figure>
+        <p class="note" style="max-width: none">
+            <b>About this site.</b> Every result on the page comes from one pipeline of Python scripts that takes a city's configuration file from raw inputs to
+            exported results. The inputs are open or widely available: Sentinel-2 and VIIRS night lights through Google Earth Engine, Google Open Buildings,
+            WorldPop, OpenStreetMap, PSA/NAMRIA boundaries and Google Street View (sources and resolutions are listed in Section <a href="#data">11</a>). Inputs that
+            cannot be fetched again identically, such as the Street View sample, the Earth Engine rasters and the hand-made labels, are kept frozen, and every
+            random step uses a fixed seed, so re-running the pipeline gives the same grid, model scores, indices and cluster labels. Each number in the text
+            is filled in from those results, and tests check it against them.
+        </p>
+    </section>
+
+    <!-- 8 · Limitations -------------------------------------------------------------- -->
+    <section id="limits" aria-labelledby="h-limits">
+        <h2 id="h-limits"><span class="num">8</span>Assumptions and limitations</h2>
+        <div class="table-wrap">
+            <table class="bench disclose-table">
+                <caption class="sr-only">Assumptions and limitations of the study</caption>
+                <colgroup><col style="width: 150px" /><col style="width: 180px" /><col /></colgroup>
+                <tbody>
+                    <tr><th scope="rowgroup" rowspan="4">Assumptions</th><td class="item">Wealth</td><td>Household income is not available for areas this small, so wealth is approximated from night-time lights and building density. These capture urban advantage (bright, dense, central places), so a leafy gated village can rank as “poorer” than a busy commercial strip. This was not checked against survey or census.</td></tr>
+                    <tr><td class="item">Exposure</td><td>Greenery is measured where people live: each cell's greenery, weighted by how many people live there. It does not say whether residents can reach a usable park or how good that greenery is, and a cell's average hides the differences between the different households inside it.</td></tr>
+                    <tr><td class="item">Four level views</td><td>Each panorama is read as four level views. Trees directly overhead and plants right beside the camera fall outside them, so street greenery is undercounted where canopy arches over the road (Section <a href="#greenery">3</a>).</td></tr>
+                    <tr><td class="item">Cells</td><td>The city is divided into H3 hexagons of about 0.1 km². A cell is analysed only if it has at least 3 panoramas, so its street-level estimate rests on more than one spot. Building that span across two cells count in both.</td></tr>
+                </tbody>
+                <tbody>
+                    <tr><th scope="rowgroup" rowspan="3">Limitations</th><td class="item">Street View coverage</td><td>Street View cars follow roads, so narrow alleys, common in informal settlements, are under-sampled. <span data-claim="n_cells">880</span> of 1,279 cells have three or more panoramas, taken between <span data-claim="date_min">2014-02</span> and <span data-claim="date_max">2025-05</span>, so some images show streets as they were years ago.</td></tr>
+                    <tr><td class="item">Model evaluation</td><td>The model was tested on panoramas it had not seen, but some come from the same neighbourhoods as training images (<span data-claim="test_cells_shared">7</span> of <span data-claim="test_cells">47</span> test cells). Its accuracy on entirely new neighbourhoods may be slightly lower than reported.</td></tr>
+                    <tr><td class="item">Multiple testing</td><td>The cluster maps test 875 cells at once, so some flagged clusters are expected by chance. The satellite map holds up under a stricter test; the street-level map largely does not and is exploratory (Section <a href="#rq2">6</a>).</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <!-- 9 · What it means -------------------------------------------------------------- -->
+    <section id="takeaways" aria-labelledby="h-take">
+        <h2 id="h-take"><span class="num">9</span>What it adds up to</h2>
+        <div class="table-wrap">
+            <table class="bench disclose-table">
+                <caption class="sr-only">Findings and what they mean for planners and researchers</caption>
+                <colgroup><col style="width: 150px" /><col style="width: 180px" /><col /></colgroup>
+                <tbody>
+                    <tr><th scope="rowgroup" rowspan="3">Findings</th><td class="item">What we found</td><td>In Quezon City, greenery leans towards <b>poorer</b> areas, not richer ones, on both measures. The poorest fifth of residents get <span data-claim="share_p20_ndvi">29.8%</span> of the population-weighted satellite greenery and the richest fifth <span data-claim="share_r20_ndvi">13.1%</span>. This is the reverse of the pattern often reported in North American cities.</td></tr>
+                    <tr><td class="item">Where it matters</td><td>The mismatches are clustered, not scattered. Large blocks of the dense, brightly lit south and south-west are wealthier but have little greenery around them, while poorer neighbourhoods on the eastern and northern edge sit next to the watershed and other open land. Barangays differ: in <span data-claim="n_prorich_gvi">12</span> of <span data-claim="n_brgy">78</span>, street-level greenery leans towards the better-off.</td></tr>
+                    <tr><td class="item">How far to trust it</td><td>The city-wide result holds under resampling and under each half of the wealth proxy on its own. But “wealth” here is night-time light and building density, not household income, and dense areas have less room for trees by construction. The street-level cluster map is fragile once many tests are corrected for. Section <a href="#limits">8</a> lists every caveat.</td></tr>
+                </tbody>
+                <tbody>
+                    <tr><th scope="rowgroup" rowspan="2">For planners</th><td class="item">Where to look first</td><td>Greenery is thinnest in the dense south and south-west, the HL clusters, home to <span data-claim="pop_hl_ndvi">17%</span> of residents in the analysed cells. There, street trees, shade structures and green roofs are the realistic tools. The few LL cells along Commonwealth Avenue, poorer and with little street greenery nearby, are the clearest equity targets and should be checked on the ground first.</td></tr>
+                    <tr><td class="item">Report the index with the target</td><td>A barangay CI alongside tree-planting targets shows whether new planting narrows or widens gaps. It needs only the inputs used here, and resolution-9 hexagons roll up to barangays and cities without re-measuring.</td></tr>
+                </tbody>
+                <tbody>
+                    <tr><th scope="rowgroup" rowspan="2">For researchers</th><td class="item">Two sources, one direction</td><td>Satellite and street-level greenery correlate at <span data-claim="corr_ndvi_gvi">0.69</span> across cells and give the same cluster label to <span data-claim="agree">81.5%</span> of them, but their gradients differ (CI <span data-claim="ci_ndvi_3">−0.165</span> against <span data-claim="ci_gvi_3">−0.129</span>) and street greenery follows wealth less closely. Either one alone would have given a different size of wealth gradient <a class="cite" href="#ref-4">[4]</a>.</td></tr>
+                    <tr><td class="item">The proxy is the weak link</td><td>The direction of the result survives resampling and each proxy input alone, but its size depends on what “wealth” means. The pipeline accepts any per-cell wealth column, so a census- or survey-based measure can replace it without other changes.</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <!-- 10 · Glossary -------------------------------------------------------------------- -->
+    <section id="glossary" aria-labelledby="h-gloss">
+        <h2 id="h-gloss"><span class="num">10</span>Glossary</h2>
+        <p class="caption-line">The main terms and symbols on this page, in plain words.</p>
+        <div class="table-wrap">
+            <table class="bench gloss">
+                <thead><tr><th scope="col">Term</th><th scope="col">Short for</th><th scope="col">In plain words</th></tr></thead>
+                <tbody>
+                    <tr class="group"><th colspan="3" scope="colgroup">Places and grids</th></tr>
+                    <tr><th scope="row">Barangay</th><td class="full"></td><td>The smallest unit of local government in the Philippines, similar to a village or ward.</td></tr>
+                    <tr><th scope="row">H3, resolution 9</th><td class="full"></td><td>A grid of hexagons covering the whole Earth, each with a unique index. At resolution 9 a hexagon covers about 0.1 km², roughly 15 football pitches.</td></tr>
+                    <tr><th scope="row">1-ring</th><td class="full"></td><td>The six hexagons sharing an edge with a given hexagon (fewer at the edge of the study area).</td></tr>
+                    <tr><th scope="row">Exposure</th><td class="full"></td><td>How much greenery is present where people live, here greenery × population in each cell. Different from access, which asks whether people can reach and use a park.</td></tr>
+                </tbody>
+                <tbody>
+                    <tr class="group"><th colspan="3" scope="colgroup">Measuring greenery and wealth</th></tr>
+                    <tr><th scope="row">NDVI</th><td class="full">Normalised difference vegetation index</td><td>A satellite measure of green leaves from how much red and near-infrared light a surface reflects. About 0.1 for concrete, above 0.6 for dense trees.</td></tr>
+                    <tr><th scope="row">GVI</th><td class="full">Green View Index</td><td>The share of a street-level photo that shows vegetation, as a pedestrian would see it.</td></tr>
+                    <tr><th scope="row">Panorama, heading</th><td class="full"></td><td>A 360° street-level photo at one spot. A heading is the direction a view faces; four headings at 90° apart cover the circle.</td></tr>
+                    <tr><th scope="row">Night-time lights</th><td class="full">VIIRS day/night band (on Suomi NPP)</td><td>Satellite-measured brightness at night, a common stand-in for economic activity.</td></tr>
+                    <tr><th scope="row">Building density</th><td class="full"></td><td>Percentage of a cell's area covered by building footprints.</td></tr>
+                    <tr><th scope="row">z-score</th><td class="full">Standard score</td><td>A value minus the average, divided by the standard deviation: how many “typical differences” above or below average it is.</td></tr>
+                    <tr><th scope="row">PCA</th><td class="full">Principal component analysis</td><td>Finds the direction along which several variables vary most together. The first component is used as a single combined index.</td></tr>
+                </tbody>
+                <tbody>
+                    <tr class="group"><th colspan="3" scope="colgroup">The model</th></tr>
+                    <tr><th scope="row">Semantic segmentation</th><td class="full"></td><td>Labelling every pixel of an image with a class, here vegetation or not.</td></tr>
+                    <tr><th scope="row">SAM</th><td class="full">Segment Anything Model</td><td>A model that outlines objects from a few clicks, used here to speed up hand labelling.</td></tr>
+                    <tr><th scope="row">Backbone, head</th><td class="full"></td><td>The backbone turns an image into feature maps; the head turns those into the per-pixel prediction.</td></tr>
+                    <tr><th scope="row">Depthwise convolution</th><td class="full"></td><td>A convolution that filters each channel on its own, much cheaper than mixing all channels at every position.</td></tr>
+                    <tr><th scope="row">Atrous convolution, rate</th><td class="full">Dilated convolution</td><td>A filter with gaps between its taps. Rate 12 means taps 12 pixels apart, so a 3×3 filter covers a 25×25 area with the same nine weights.</td></tr>
+                    <tr><th scope="row">ASPP</th><td class="full">Atrous spatial pyramid pooling</td><td>Several atrous filters at different rates, plus an image-wide average, run side by side and combined.</td></tr>
+                    <tr><th scope="row">Output stride</th><td class="full"></td><td>How many times smaller the feature map is than the input. 16 here: 640 pixels become 40.</td></tr>
+                    <tr><th scope="row">IoU, mIoU, Dice</th><td class="full">Intersection over union</td><td>Overlap between predicted and true areas. IoU divides the overlap by the union; Dice counts the overlap twice. mIoU averages IoU over classes.</td></tr>
+                    <tr><th scope="row">Otsu, linear SVM</th><td class="full">Support vector machine</td><td>The two classical baselines: a single automatic brightness threshold, and a linear classifier on each pixel's colour values.</td></tr>
+                </tbody>
+                <tbody>
+                    <tr class="group"><th colspan="3" scope="colgroup">Inequality and spatial statistics</th></tr>
+                    <tr><th scope="row">Lorenz curve, Gini</th><td class="full"></td><td>People sorted by how much they have; the curve shows what share the bottom p% hold. The Gini is twice the gap to the line of perfect equality.</td></tr>
+                    <tr><th scope="row">Concentration curve, CI</th><td class="full">Concentration index</td><td>Like the Lorenz curve, but people are sorted by wealth instead of by greenery. Negative CI: greenery concentrated among the poorer; positive: among the richer.</td></tr>
+                    <tr><th scope="row">Pro-poor, pro-rich</th><td class="full"></td><td>The direction of the concentration: towards the less wealthy (CI &lt; 0) or the more wealthy (CI &gt; 0). Here “wealthy” means high on the proxy.</td></tr>
+                    <tr><th scope="row">Bootstrap</th><td class="full"></td><td>Re-drawing the data with replacement many times and recomputing the statistic, to see how much it could vary.</td></tr>
+                    <tr><th scope="row">Spatial weights, spatial lag</th><td class="full"></td><td>Who counts as a neighbour, and the average value among a cell's neighbours.</td></tr>
+                    <tr><th scope="row">Moran's I, LISA</th><td class="full">Local indicators of spatial association</td><td>Measures of whether values cluster in space. The bivariate local version compares a cell's own value of one variable with its neighbours' values of another.</td></tr>
+                    <tr><th scope="row">HH, HL, LH, LL</th><td class="full"></td><td>High or low wealth, followed by high or low neighbouring greenery.</td></tr>
+                    <tr><th scope="row">Permutation test, pseudo p-value</th><td class="full"></td><td>Shuffle the data many times to see how often chance alone gives a result as extreme as the real one. That share is the p-value.</td></tr>
+                    <tr><th scope="row">FDR</th><td class="full">False discovery rate</td><td>When running many tests, a rule that keeps the expected share of false positives among the reported results below a set level.</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <!-- 11 · Data ------------------------------------------------------------------------ -->
+    <section id="data" aria-labelledby="h-data">
+        <h2 id="h-data"><span class="num">11</span>Data</h2>
+        <p class="caption-line">Every input, where it comes from, its resolution in space and time, and how it reaches the H3 grid. All of them are open or available for most cities.</p>
+        <div class="table-wrap">
+            <table class="data-table">
+                <thead><tr><th scope="col">Layer</th><th scope="col">Source</th><th scope="col">Spatial resolution</th><th scope="col">Time</th><th scope="col">Processing to H3 cells</th></tr></thead>
+                <tbody>
+                    <tr>
+                        <th scope="row">Satellite greenery (NDVI)</th>
+                        <td><a href="https://sentinel.esa.int/web/sentinel/missions/sentinel-2">Sentinel-2A/2B</a> MultiSpectral Instrument, surface reflectance (Copernicus, ESA), via Google Earth Engine. Contains modified Copernicus Sentinel data (2024).</td>
+                        <td>10 m (red, band 4, 665 nm; near infrared, band 8, 842 nm)</td>
+                        <td>All 2024 scenes (revisit about 5 days), one annual median</td>
+                        <td>Scene-class mask, median, then NDVI = (NIR − red) / (NIR + red); mean of the pixels touching each cell. The mask keeps vegetation, bare soil and unclassified pixels.</td>
+                    </tr>
+                    <tr>
+                        <th scope="row">Night-time lights</th>
+                        <td>VIIRS day/night band (0.5–0.9 µm) on the NASA/NOAA <b>Suomi NPP</b> satellite; monthly cloud-free composites (VCMCFG) by the <a href="https://eogdata.mines.edu/products/vnl/">Earth Observation Group</a>, Payne Institute, Colorado School of Mines, via Google Earth Engine</td>
+                        <td>15 arc-second grid (about 460 m), exported at 500 m</td>
+                        <td>12 monthly composites of 2024, one median</td>
+                        <td>Negative radiance set to 0; mean of the pixels touching each cell; \(\log(1 + x)\). Input to the wealth proxy.</td>
+                    </tr>
+                    <tr>
+                        <th scope="row">Buildings</th>
+                        <td><a href="https://sites.research.google/open-buildings/">Google Open Buildings v3</a>, footprints detected by a deep learning model in 50 cm satellite imagery (CC BY 4.0)</td>
+                        <td>Footprint polygons</td>
+                        <td>v3 release (2023); imagery dates vary by place</td>
+                        <td>Density = 100 × footprint area / cell area, all footprints; one that straddles cells counts in each. A cell stays in the grid only if it holds a footprint with confidence ≥ 0.90. Input to the wealth proxy.</td>
+                    </tr>
+                    <tr>
+                        <th scope="row">Population</th>
+                        <td><a href="https://www.worldpop.org/">WorldPop</a>, UN-adjusted counts (CC BY 4.0)</td>
+                        <td>3 arc-seconds (about 100 m)</td>
+                        <td>2020 estimate</td>
+                        <td>Sum of the pixels whose centre lies in the cell, so no one is counted twice. The weights of every index.</td>
+                    </tr>
+                    <tr>
+                        <th scope="row">Street network</th>
+                        <td>© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors (ODbL), drivable roads via OSMnx</td>
+                        <td>Road centrelines</td>
+                        <td>One frozen extract, used for the 2025 sample</td>
+                        <td><span data-claim="n_sites">5,936</span> random sample points at least 100 m apart</td>
+                    </tr>
+                    <tr>
+                        <th scope="row">Street-level images (GVI)</th>
+                        <td>Google Street View Static and metadata APIs (© Google); a few example panoramas are shown in Section <a href="#rq2">6</a>, all others are linked</td>
+                        <td>Four 640 × 640 views per panorama (0°, 90°, 180°, 270°), 90° field of view, level</td>
+                        <td>Latest panorama at each point as of September 2025; captured <span data-claim="date_min">2014-02</span> to <span data-claim="date_max">2025-05</span>, <span data-claim="share_2024">74%</span> in 2024</td>
+                        <td>DeepLabV3 segmentation; vegetation share of each view, pooled over the four views; mean of at least 3 panoramas per cell</td>
+                    </tr>
+                    <tr>
+                        <th scope="row">Boundaries</th>
+                        <td>PSA / NAMRIA administrative boundaries via <a href="https://data.humdata.org/dataset/cod-ab-phl">HDX COD-AB</a></td>
+                        <td>Polygons: the city and its <span data-claim="n_brgy_city">142</span> barangays</td>
+                        <td>2023-11-06 edition</td>
+                        <td>The grid keeps cells whose centre is in the city. Barangay indices count a cell in every barangay it touches.</td>
+                    </tr>
+                    <tr>
+                        <th scope="row">Grid</th>
+                        <td><a href="https://h3geo.org/">H3</a> (Uber, Apache 2.0)</td>
+                        <td>Resolution 9: about 0.105 km², edges about 200 m</td>
+                        <td>Not applicable</td>
+                        <td>The common unit for every join and every statistic on this page</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <!-- 12 · References ------------------------------------------------------------------- -->
+    <section id="references" aria-labelledby="h-refs">
+        <h2 id="h-refs"><span class="num">12</span>References</h2>
+        <ol class="refs">
+            <li id="ref-1">Wolch, J. R., Byrne, J., &amp; Newell, J. P. (2014). Urban green space, public health, and environmental justice: The challenge of making cities ‘just green enough’. <i>Landscape and Urban Planning</i>, 125, 234–244. <a href="https://doi.org/10.1016/j.landurbplan.2014.01.017">doi:10.1016/j.landurbplan.2014.01.017</a></li>
+            <li id="ref-2">Schwarz, K., Fragkias, M., Boone, C. G., Zhou, W., McHale, M., Grove, J. M., et al. (2015). Trees grow on money: Urban tree canopy cover and environmental justice. <i>PLoS ONE</i>, 10(4), e0122051. <a href="https://doi.org/10.1371/journal.pone.0122051">doi:10.1371/journal.pone.0122051</a></li>
+            <li id="ref-3">Chen, B., Wu, S., Song, Y., Webster, C., Xu, B., &amp; Gong, P. (2022). Contrasting inequality in human exposure to greenspace between cities of Global North and Global South. <i>Nature Communications</i>, 13, 4636. <a href="https://doi.org/10.1038/s41467-022-32258-4">doi:10.1038/s41467-022-32258-4</a></li>
+            <li id="ref-4">Huang, Y., Sanatani, R. P., Liu, C., Kang, Y., Zhang, F., Liu, Y., Duarte, F., &amp; Ratti, C. (2025). No “true” greenery: Deciphering the bias of satellite and street view imagery in urban greenery measurement. <i>Building and Environment</i>, 269, 112395. <a href="https://doi.org/10.1016/j.buildenv.2024.112395">doi:10.1016/j.buildenv.2024.112395</a></li>
+            <li id="ref-5">Li, X., Zhang, C., Li, W., Ricard, R., Meng, Q., &amp; Zhang, W. (2015). Assessing street-level urban greenery using Google Street View and a modified green view index. <i>Urban Forestry &amp; Urban Greening</i>, 14(3), 675–685. <a href="https://doi.org/10.1016/j.ufug.2015.06.006">doi:10.1016/j.ufug.2015.06.006</a></li>
+            <li id="ref-6">Howard, A., Sandler, M., Chen, B., Wang, W., Chen, L.-C., Tan, M., et al. (2019). Searching for MobileNetV3. <i>Proceedings of the IEEE/CVF International Conference on Computer Vision (ICCV)</i>, 1314–1324. <a href="https://doi.org/10.1109/ICCV.2019.00140">doi:10.1109/ICCV.2019.00140</a></li>
+            <li id="ref-7">Chen, L.-C., Papandreou, G., Schroff, F., &amp; Adam, H. (2017). <i>Rethinking atrous convolution for semantic image segmentation</i> (arXiv:1706.05587). <a href="https://doi.org/10.48550/arXiv.1706.05587">doi:10.48550/arXiv.1706.05587</a></li>
+            <li id="ref-8">McCallum, I., Kyba, C. C. M., Laso Bayas, J. C., Moltchanova, E., Cooper, M., Crespo Cuaresma, J., et al. (2022). Estimating global economic well-being with unlit settlements. <i>Nature Communications</i>, 13, 2459. <a href="https://doi.org/10.1038/s41467-022-30099-9">doi:10.1038/s41467-022-30099-9</a></li>
+            <li id="ref-9">Wagstaff, A., Paci, P., &amp; van Doorslaer, E. (1991). On the measurement of inequalities in health. <i>Social Science &amp; Medicine</i>, 33(5), 545–557. <a href="https://doi.org/10.1016/0277-9536(91)90212-U">doi:10.1016/0277-9536(91)90212-U</a></li>
+            <li id="ref-10">Kakwani, N., Wagstaff, A., &amp; van Doorslaer, E. (1997). Socioeconomic inequalities in health: Measurement, computation, and statistical inference. <i>Journal of Econometrics</i>, 77(1), 87–103. <a href="https://doi.org/10.1016/S0304-4076(96)01807-6">doi:10.1016/S0304-4076(96)01807-6</a></li>
+            <li id="ref-11">Erreygers, G. (2009). Correcting the concentration index. <i>Journal of Health Economics</i>, 28(2), 504–515. <a href="https://doi.org/10.1016/j.jhealeco.2008.02.003">doi:10.1016/j.jhealeco.2008.02.003</a></li>
+            <li id="ref-12">Anselin, L. (1995). Local indicators of spatial association—LISA. <i>Geographical Analysis</i>, 27(2), 93–115. <a href="https://doi.org/10.1111/j.1538-4632.1995.tb00338.x">doi:10.1111/j.1538-4632.1995.tb00338.x</a></li>
+            <li id="ref-13">Benjamini, Y., &amp; Hochberg, Y. (1995). Controlling the false discovery rate: A practical and powerful approach to multiple testing. <i>Journal of the Royal Statistical Society: Series B (Methodological)</i>, 57(1), 289–300. <a href="https://doi.org/10.1111/j.2517-6161.1995.tb02031.x">doi:10.1111/j.2517-6161.1995.tb02031.x</a></li>
+        </ol>
+    </section>
+
+    <footer class="cols">
+        <p>
+            <b>About.</b> Equitree is joint work by UP Diliman and Philippine Space Agency, led by <a href="https://github.com/jpacilo">@jpacilo</a>.
+            This is an MEng capstone/thesis defended at the 2025 graduate colloquium of UP Diliman Artificial Intelligence Program.
+        </p>
+        <p>
+            <b>Code.</b> Source on <a href="https://github.com/jpacilo/equitree">GitHub</a>, released under the MIT License. The pipeline is Python (GeoPandas, H3, rasterio, PyTorch, PySAL/esda).
+            This page is static HTML that draws the pipeline's exported results with D3, deck.gl and MapLibre. Tests check every number in the text against those results.
+        </p>
+        <p>
+            <b>AI Usage.</b> <a href="https://github.com/jpacilo">@jpacilo</a> formulated the problem, built the original pipeline, made the visualizations, trained the models and conducted analysis. The code was then refactored, and turned into an interactive technical report. This website, subsampling sensitivity analysis, and robustness checks
+            were added, through iterative sessions with Claude Opus 5.5, with all of the outputs reviewed and verified by the author.
+        </p>
+        <p>
+            <b>Reproducibility.</b> Please see Section <a href="#scale">7</a>. The datasets used is in Section <a href="#scale">11</a>.
+        </p>
+    </footer>
+</main>
+</body>
+</html>

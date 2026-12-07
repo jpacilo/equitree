@@ -1,0 +1,27 @@
+{
+  "inputs": [
+    "ntl_log",
+    "building_density"
+  ],
+  "n_cells": 880,
+  "explained_variance_ratio": [
+    0.610434,
+    0.389566
+  ],
+  "pc1_loadings": {
+    "ntl_log": 0.707107,
+    "building_density": 0.707107
+  },
+  "corr_with_inputs": {
+    "ntl_log": 0.7813025760651767,
+    "building_density": 0.781302576065178
+  },
+  "min": -3.957541414359284,
+  "max": 2.666105734422358,
+  "quintile_edges": [
+    -0.8871358637656627,
+    -0.25411108332610755,
+    0.36254247414051755,
+    0.9781504265654483
+  ]
+}

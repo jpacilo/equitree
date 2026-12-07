@@ -1,0 +1,51 @@
+{
+  "source": "data/raw/labels/PH1307404 (Roboflow export, labelled by hand)",
+  "image_size": [
+    640,
+    640
+  ],
+  "headings": [
+    0,
+    90,
+    180,
+    270
+  ],
+  "splits": [
+    {
+      "split": "train",
+      "n_panos": 194,
+      "n_views": 776,
+      "vegetation_share": 0.1375673998016672,
+      "strata": {
+        "NTL-1__BUILT-low": 5,
+        "NTL-2__BUILT-high": 11,
+        "NTL-2__BUILT-low": 29,
+        "NTL-3__BUILT-high": 17,
+        "NTL-3__BUILT-low": 25,
+        "NTL-4__BUILT-high": 35,
+        "NTL-4__BUILT-low": 15,
+        "NTL-5__BUILT-high": 36,
+        "NTL-5__BUILT-low": 21
+      }
+    },
+    {
+      "split": "test",
+      "n_panos": 48,
+      "n_views": 192,
+      "vegetation_share": 0.1560059356689453,
+      "strata": {
+        "NTL-1__BUILT-low": 1,
+        "NTL-2__BUILT-high": 3,
+        "NTL-2__BUILT-low": 7,
+        "NTL-3__BUILT-high": 4,
+        "NTL-3__BUILT-low": 6,
+        "NTL-4__BUILT-high": 9,
+        "NTL-4__BUILT-low": 4,
+        "NTL-5__BUILT-high": 9,
+        "NTL-5__BUILT-low": 5
+      }
+    }
+  ],
+  "labelled_candidates": 242,
+  "problems": []
+}

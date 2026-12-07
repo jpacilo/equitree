@@ -1,0 +1,43 @@
+{
+  "name": "fcn_resnet50",
+  "family": "deep_learning",
+  "description": "FCN + ResNet-50 (COCO/VOC-pretrained), 2-class head",
+  "config": {
+    "project_name": "u2ge",
+    "num_classes": 2,
+    "batch_size": 8,
+    "accumulation_steps": 2,
+    "num_epochs": 12,
+    "learning_rate": 0.001,
+    "val_split": 0.2,
+    "img_size": 640,
+    "num_workers": 0,
+    "save_dir": "../../outputs/models",
+    "early_stopping_patience": 3,
+    "arch": "fcn_resnet50",
+    "best_val_miou": 0.906855207046466
+  },
+  "n_train": 620,
+  "n_val": 156,
+  "n_test": 192,
+  "best_epoch": 10,
+  "val_metrics": null,
+  "test_metrics": {
+    "miou": 0.924131877885321,
+    "dice": 0.9598362246751457,
+    "precision": 0.9597945938593367,
+    "recall": 0.9598778674101394,
+    "iou_per_class": [
+      0.9752443282319877,
+      0.8730194275386544
+    ],
+    "dice_per_class": [
+      0.9874670331086733,
+      0.9322054162416182
+    ],
+    "loss": 0.05453670180092255
+  },
+  "artifact": "fcn_resnet50_best.pth",
+  "created_at": "2026-12-03T22:34:15.544621",
+  "tracking_url": null
+}

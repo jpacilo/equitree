@@ -1,0 +1,42 @@
+{
+  "name": "deeplabv3_mobilenetv3",
+  "family": "deep_learning",
+  "description": "DeepLabV3 + MobileNetV3-Large (COCO/VOC-pretrained), 2-class head",
+  "config": {
+    "project_name": "u2ge",
+    "num_classes": 2,
+    "batch_size": 16,
+    "num_epochs": 12,
+    "learning_rate": 0.001,
+    "val_split": 0.2,
+    "img_size": 640,
+    "num_workers": 0,
+    "save_dir": "../outputs/models",
+    "early_stopping_patience": 3,
+    "arch": "deeplabv3_mobilenetv3",
+    "best_val_miou": 0.9123314135115299
+  },
+  "n_train": 620,
+  "n_val": 156,
+  "n_test": 192,
+  "best_epoch": 10,
+  "val_metrics": null,
+  "test_metrics": {
+    "miou": 0.9264215109674865,
+    "dice": 0.9611166134025582,
+    "precision": 0.9612079078259637,
+    "recall": 0.9610253760446712,
+    "iou_per_class": [
+      0.9760324389373466,
+      0.8768105829976265
+    ],
+    "dice_per_class": [
+      0.9878708665959237,
+      0.9343623602091926
+    ],
+    "loss": 0.055395509426792465
+  },
+  "artifact": "deeplabv3_mobilenetv3_best.pth",
+  "created_at": "2026-12-03T22:33:42.470682",
+  "tracking_url": null
+}

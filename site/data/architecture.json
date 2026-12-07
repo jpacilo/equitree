@@ -1,0 +1,504 @@
+{
+  "input": [
+    640,
+    640,
+    3
+  ],
+  "backbone": [
+    {
+      "name": "stem",
+      "type": "conv",
+      "label": "Stem convolution",
+      "k": 3,
+      "s": 2,
+      "act": "HS",
+      "in": [
+        640,
+        640,
+        3
+      ],
+      "out": [
+        320,
+        320,
+        16
+      ],
+      "params": 464
+    },
+    {
+      "name": "b1",
+      "type": "bneck",
+      "label": "Bottleneck 1",
+      "k": 3,
+      "s": 1,
+      "dil": 1,
+      "exp": 16,
+      "se": false,
+      "act": "RE",
+      "res": true,
+      "in": [
+        320,
+        320,
+        16
+      ],
+      "out": [
+        320,
+        320,
+        16
+      ],
+      "params": 464
+    },
+    {
+      "name": "b2",
+      "type": "bneck",
+      "label": "Bottleneck 2",
+      "k": 3,
+      "s": 2,
+      "dil": 1,
+      "exp": 64,
+      "se": false,
+      "act": "RE",
+      "res": false,
+      "in": [
+        320,
+        320,
+        16
+      ],
+      "out": [
+        160,
+        160,
+        24
+      ],
+      "params": 3440
+    },
+    {
+      "name": "b3",
+      "type": "bneck",
+      "label": "Bottleneck 3",
+      "k": 3,
+      "s": 1,
+      "dil": 1,
+      "exp": 72,
+      "se": false,
+      "act": "RE",
+      "res": true,
+      "in": [
+        160,
+        160,
+        24
+      ],
+      "out": [
+        160,
+        160,
+        24
+      ],
+      "params": 4440
+    },
+    {
+      "name": "b4",
+      "type": "bneck",
+      "label": "Bottleneck 4",
+      "k": 5,
+      "s": 2,
+      "dil": 1,
+      "exp": 72,
+      "se": true,
+      "act": "RE",
+      "res": false,
+      "in": [
+        160,
+        160,
+        24
+      ],
+      "out": [
+        80,
+        80,
+        40
+      ],
+      "params": 10328
+    },
+    {
+      "name": "b5",
+      "type": "bneck",
+      "label": "Bottleneck 5",
+      "k": 5,
+      "s": 1,
+      "dil": 1,
+      "exp": 120,
+      "se": true,
+      "act": "RE",
+      "res": true,
+      "in": [
+        80,
+        80,
+        40
+      ],
+      "out": [
+        80,
+        80,
+        40
+      ],
+      "params": 20992
+    },
+    {
+      "name": "b6",
+      "type": "bneck",
+      "label": "Bottleneck 6",
+      "k": 5,
+      "s": 1,
+      "dil": 1,
+      "exp": 120,
+      "se": true,
+      "act": "RE",
+      "res": true,
+      "in": [
+        80,
+        80,
+        40
+      ],
+      "out": [
+        80,
+        80,
+        40
+      ],
+      "params": 20992
+    },
+    {
+      "name": "b7",
+      "type": "bneck",
+      "label": "Bottleneck 7",
+      "k": 3,
+      "s": 2,
+      "dil": 1,
+      "exp": 240,
+      "se": false,
+      "act": "HS",
+      "res": false,
+      "in": [
+        80,
+        80,
+        40
+      ],
+      "out": [
+        40,
+        40,
+        80
+      ],
+      "params": 32080
+    },
+    {
+      "name": "b8",
+      "type": "bneck",
+      "label": "Bottleneck 8",
+      "k": 3,
+      "s": 1,
+      "dil": 1,
+      "exp": 200,
+      "se": false,
+      "act": "HS",
+      "res": true,
+      "in": [
+        40,
+        40,
+        80
+      ],
+      "out": [
+        40,
+        40,
+        80
+      ],
+      "params": 34760
+    },
+    {
+      "name": "b9",
+      "type": "bneck",
+      "label": "Bottleneck 9",
+      "k": 3,
+      "s": 1,
+      "dil": 1,
+      "exp": 184,
+      "se": false,
+      "act": "HS",
+      "res": true,
+      "in": [
+        40,
+        40,
+        80
+      ],
+      "out": [
+        40,
+        40,
+        80
+      ],
+      "params": 31992
+    },
+    {
+      "name": "b10",
+      "type": "bneck",
+      "label": "Bottleneck 10",
+      "k": 3,
+      "s": 1,
+      "dil": 1,
+      "exp": 184,
+      "se": false,
+      "act": "HS",
+      "res": true,
+      "in": [
+        40,
+        40,
+        80
+      ],
+      "out": [
+        40,
+        40,
+        80
+      ],
+      "params": 31992
+    },
+    {
+      "name": "b11",
+      "type": "bneck",
+      "label": "Bottleneck 11",
+      "k": 3,
+      "s": 1,
+      "dil": 1,
+      "exp": 480,
+      "se": true,
+      "act": "HS",
+      "res": false,
+      "in": [
+        40,
+        40,
+        80
+      ],
+      "out": [
+        40,
+        40,
+        112
+      ],
+      "params": 214424
+    },
+    {
+      "name": "b12",
+      "type": "bneck",
+      "label": "Bottleneck 12",
+      "k": 3,
+      "s": 1,
+      "dil": 1,
+      "exp": 672,
+      "se": true,
+      "act": "HS",
+      "res": true,
+      "in": [
+        40,
+        40,
+        112
+      ],
+      "out": [
+        40,
+        40,
+        112
+      ],
+      "params": 386120
+    },
+    {
+      "name": "b13",
+      "type": "bneck",
+      "label": "Bottleneck 13",
+      "k": 5,
+      "s": 1,
+      "dil": 2,
+      "exp": 672,
+      "se": true,
+      "act": "HS",
+      "res": false,
+      "in": [
+        40,
+        40,
+        112
+      ],
+      "out": [
+        40,
+        40,
+        160
+      ],
+      "params": 429224
+    },
+    {
+      "name": "b14",
+      "type": "bneck",
+      "label": "Bottleneck 14",
+      "k": 5,
+      "s": 1,
+      "dil": 2,
+      "exp": 960,
+      "se": true,
+      "act": "HS",
+      "res": true,
+      "in": [
+        40,
+        40,
+        160
+      ],
+      "out": [
+        40,
+        40,
+        160
+      ],
+      "params": 797360
+    },
+    {
+      "name": "b15",
+      "type": "bneck",
+      "label": "Bottleneck 15",
+      "k": 5,
+      "s": 1,
+      "dil": 2,
+      "exp": 960,
+      "se": true,
+      "act": "HS",
+      "res": true,
+      "in": [
+        40,
+        40,
+        160
+      ],
+      "out": [
+        40,
+        40,
+        160
+      ],
+      "params": 797360
+    },
+    {
+      "name": "last",
+      "type": "conv",
+      "label": "Final 1×1 convolution",
+      "k": 1,
+      "s": 1,
+      "act": "HS",
+      "in": [
+        40,
+        40,
+        160
+      ],
+      "out": [
+        40,
+        40,
+        960
+      ],
+      "params": 155520
+    }
+  ],
+  "aspp": [
+    {
+      "kind": "1x1",
+      "k": 1,
+      "rate": null,
+      "filters": 256,
+      "out": [
+        40,
+        40,
+        256
+      ],
+      "params": 246272,
+      "valid": null,
+      "span": null
+    },
+    {
+      "kind": "atrous",
+      "k": 3,
+      "rate": 12,
+      "filters": 256,
+      "out": [
+        40,
+        40,
+        256
+      ],
+      "params": 2212352,
+      "valid": 0.64,
+      "span": 25
+    },
+    {
+      "kind": "atrous",
+      "k": 3,
+      "rate": 24,
+      "filters": 256,
+      "out": [
+        40,
+        40,
+        256
+      ],
+      "params": 2212352,
+      "valid": 0.36,
+      "span": 49
+    },
+    {
+      "kind": "atrous",
+      "k": 3,
+      "rate": 36,
+      "filters": 256,
+      "out": [
+        40,
+        40,
+        256
+      ],
+      "params": 2212352,
+      "valid": 0.16,
+      "span": 73
+    },
+    {
+      "kind": "pool",
+      "k": 1,
+      "rate": null,
+      "filters": 256,
+      "out": [
+        40,
+        40,
+        256
+      ],
+      "params": 246272,
+      "valid": null,
+      "span": null
+    }
+  ],
+  "project": {
+    "in": [
+      40,
+      40,
+      1280
+    ],
+    "out": [
+      40,
+      40,
+      256
+    ],
+    "params": 328192,
+    "dropout": 0.5
+  },
+  "head_conv": {
+    "out": [
+      40,
+      40,
+      256
+    ],
+    "params": 590336
+  },
+  "classifier": {
+    "out": [
+      40,
+      40,
+      2
+    ],
+    "params": 514
+  },
+  "output": [
+    640,
+    640,
+    2
+  ],
+  "output_stride": 16,
+  "params": 11020594,
+  "params_backbone": 2971952,
+  "params_head": 8048642,
+  "params_aux_training": 3642
+}

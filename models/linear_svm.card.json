@@ -1,0 +1,60 @@
+{
+  "name": "linear_svm",
+  "family": "classical_ml",
+  "description": "Linear SVM on per-pixel RGB/HSV/ExG features",
+  "config": {
+    "features": [
+      "R",
+      "G",
+      "B",
+      "H",
+      "S",
+      "V",
+      "ExG"
+    ],
+    "C": 1.0,
+    "max_iter": 1000,
+    "dual": false,
+    "loss": "squared_hinge",
+    "pixel_budget": 200000,
+    "class_balance": 0.5,
+    "seed": 42
+  },
+  "n_train": 620,
+  "n_val": 156,
+  "n_test": 192,
+  "best_epoch": null,
+  "val_metrics": {
+    "miou": 0.5494601839283422,
+    "dice": 0.6819156516242905,
+    "precision": 0.6607922930327969,
+    "recall": 0.7590129837743665,
+    "iou_per_class": [
+      0.772502579027928,
+      0.3264177888287564
+    ],
+    "dice_per_class": [
+      0.8716518533378746,
+      0.49217944991070633
+    ],
+    "loss": null
+  },
+  "test_metrics": {
+    "miou": 0.5501376343530102,
+    "dice": 0.6859763618638317,
+    "precision": 0.6668318871329297,
+    "recall": 0.7558044675292062,
+    "iou_per_class": [
+      0.7588266771666556,
+      0.3414485915393649
+    ],
+    "dice_per_class": [
+      0.8628782892798411,
+      0.5090744344478222
+    ],
+    "loss": null
+  },
+  "artifact": "linear_svm.joblib",
+  "created_at": "2026-12-03T22:25:59.567285",
+  "tracking_url": null
+}

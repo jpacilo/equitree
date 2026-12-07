@@ -1,0 +1,68 @@
+# Equitree pilot study: Quezon City, Metro Manila, PH.
+# Validated by equitree.config.Settings; every numbered script takes --config.
+
+study_area:
+  city_code: PH1307404 # PSGC ADM3 p-code
+  city_name: Quezon City
+  h3_resolution: 9 # ~0.1 km2 hexagons, the spatial backbone
+
+buildings:
+  grid_filter_min_confidence: 0.90 # drop cells with no high-confidence footprint
+  density_min_confidence: 0.0 # density uses all footprints (sensitivity analysis, Nov 2025)
+
+nightlights: # Suomi NPP VIIRS DNB, EOG monthly composites (VCMCFG) -> annual median
+  year: 2024
+  scale_m: 500
+
+ndvi: # Sentinel-2 SR harmonized, SCL-masked -> annual median
+  year: 2024
+  scale_m: 10
+  vegetation_threshold: 0.35
+  # Sentinel-2 SCL classes kept before the median composite (ESA legend as in the
+  # Earth Engine catalog): 4 vegetation, 5 bare soils, 7 unclassified / low-probability
+  # cloud. The first run used [5, 6, 8], one off from the legend, which dropped
+  # vegetation; that raster is kept as s2_ndvi_2024_scl568_buggy.tif.
+  scl_keep: [4, 5, 7]
+
+svi: # Google Street View sampling on the OSM drive network
+  min_interpoint_distance_m: 100
+  max_samples: 9000
+  sampling_seed: 2025
+  headings: [0, 90, 180, 270]
+  image_size: 640x640
+  fov: 90
+  pitch: 0
+  timeout_s: 15
+  retries: 3
+  max_workers: 4
+
+label_split: # wealth-stratified sample for SAM-assisted labelling
+  label_frac: 0.05
+  candidate_seed: 51
+  test_frac: 0.20
+  split_seed: 42
+
+segmentation:
+  arch: deeplabv3_mobilenetv3
+  num_classes: 2
+  img_size: 640
+  batch_size: 16
+  accumulation_steps: 1
+  num_epochs: 12
+  learning_rate: 0.001
+  val_split: 0.2
+  early_stopping_patience: 3
+  seed: 42
+  checkpoint: deeplabv3_mobilenetv3_best.pth
+  inference_batch_size: 16
+
+analysis:
+  min_population: 0
+  min_gvi_panos: 3
+  min_cells_per_barangay: 10
+  max_pano_lng: 123.0
+  pca_random_state: 0
+  lisa_alpha: 0.05
+  lisa_permutations: 999
+  lisa_seed: 42
+  lisa_k_ring: 1
