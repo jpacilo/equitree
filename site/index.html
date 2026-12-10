@@ -538,6 +538,16 @@
         <div class="table-wrap">
             <table class="bench" id="robust-table"><caption>City concentration index under different choices</caption></table>
         </div>
+        <aside class="answer" aria-label="Answer to RQ1">
+            <b>RQ1 · Answer</b>
+            <p class="answer-head">Greenery leans towards poorer residents, from above and from the street.</p>
+            <p>
+                The city index is <span data-claim="ci_ndvi_3">−0.165</span> for NDVI and <span data-claim="ci_gvi_3">−0.129</span> for GVI, below zero in every resample.
+                The poorest fifth of residents hold <span data-claim="share_p20_ndvi">29.8%</span> of satellite greenery exposure, the richest fifth <span data-claim="share_r20_ndvi">13.1%</span>.
+                Part of the gradient is density crowding out vegetation: with night lights alone as the proxy it shrinks, but keeps its sign.
+                Street greenery follows wealth less closely and varies more between neighbourhoods of similar wealth.
+            </p>
+        </aside>
     </section>
 
     <!-- 6 · RQ2 ----------------------------------------------------------------------- -->
@@ -633,6 +643,16 @@
             <div class="audits" id="audits"></div>
             <p class="map-note">Street-level images © Google. Vegetation masks predicted by the Equitree segmentation model (DeepLabV3 + MobileNetV3).</p>
         </div>
+        <aside class="answer" aria-label="Answer to RQ2">
+            <b>RQ2 · Answer</b>
+            <p class="answer-head">The gaps are clustered: wealthier, grey blocks in the dense south and south-west, poorer neighbourhoods beside open land in the east and north.</p>
+            <p>
+                For NDVI, <span data-claim="hl_ndvi">130</span> cells are HL, home to <span data-claim="pop_hl_ndvi">17%</span> of residents in the analysed cells, and <span data-claim="lh_ndvi">66</span> are LH,
+                <span data-claim="lh_upcampus">24</span> of them the UP campus. Poorer cells with little greenery around them (LL) are rare, <span data-claim="ll_ndvi">4</span> for NDVI and
+                <span data-claim="ll_gvi">11</span> for GVI. Under the false discovery rate, the satellite map keeps its core (<span data-claim="fdr_ndvi">97</span> cells); the street-level map keeps
+                <span data-claim="fdr_gvi">28</span> cells and is exploratory.
+            </p>
+        </aside>
     </section>
 
     <!-- 7 · Scale -------------------------------------------------------------------- -->
@@ -694,12 +714,24 @@
     <!-- 9 · What it means -------------------------------------------------------------- -->
     <section id="takeaways" aria-labelledby="h-take">
         <h2 id="h-take"><span class="num">9</span>What it adds up to</h2>
+        <aside class="answer answer-main" aria-label="Main conclusion">
+            <b>Main conclusion</b>
+            <p class="answer-head">Quezon City runs against the luxury effect: greenery leans towards poorer residents, not richer ones.</p>
+            <p>
+                Where North American cities often show tree cover rising with income <a class="cite" href="#ref-2">[2]</a>, here the poorest fifth of residents hold
+                <span data-claim="share_p20_ndvi">29.8%</span> of satellite greenery exposure and the richest fifth <span data-claim="share_r20_ndvi">13.1%</span>, with street-level greenery agreeing.
+            </p>
+            <p>
+                The refinement is in what “wealth” means: night lights and building density, not income. They mark the dense core, where buildings crowd out trees, while poorer
+                neighbourhoods sit beside open land at the edge. Greenery here follows space more than money; it does not mean poorer residents are well served.
+            </p>
+        </aside>
         <div class="table-wrap">
             <table class="bench disclose-table">
                 <caption class="sr-only">Findings and what they mean for planners and researchers</caption>
                 <colgroup><col style="width: 150px" /><col style="width: 180px" /><col /></colgroup>
                 <tbody>
-                    <tr><th scope="rowgroup" rowspan="3">Findings</th><td class="item">What we found</td><td>In Quezon City, greenery leans towards <b>poorer</b> areas, not richer ones, on both measures. The poorest fifth of residents get <span data-claim="share_p20_ndvi">29.8%</span> of the population-weighted satellite greenery and the richest fifth <span data-claim="share_r20_ndvi">13.1%</span>. This is the reverse of the pattern often reported in North American cities.</td></tr>
+                    <tr><th scope="rowgroup" rowspan="3">Findings</th><td class="item">What we found</td><td>Greenery leans towards <b>poorer</b> areas on both measures, more steeply from above (CI <span data-claim="ci_ndvi_3">−0.165</span>) than from the street (<span data-claim="ci_gvi_3">−0.129</span>), and below zero in every resample.</td></tr>
                     <tr><td class="item">Where it matters</td><td>The mismatches are clustered, not scattered. Large blocks of the dense, brightly lit south and south-west are wealthier but have little greenery around them, while poorer neighbourhoods on the eastern and northern edge sit next to the watershed and other open land. Barangays differ: in <span data-claim="n_prorich_gvi">12</span> of <span data-claim="n_brgy">78</span>, street-level greenery leans towards the better-off.</td></tr>
                     <tr><td class="item">How far to trust it</td><td>The city-wide result holds under resampling and under each half of the wealth proxy on its own. But “wealth” here is night-time light and building density, not household income, and dense areas have less room for trees by construction. The street-level cluster map is fragile once many tests are corrected for. Section <a href="#limits">8</a> lists every caveat.</td></tr>
                 </tbody>
