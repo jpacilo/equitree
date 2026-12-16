@@ -3,6 +3,8 @@
 **Measuring urban green equity at scale using satellite and street view imagery.**
 Pilot: Quezon City, Metro Manila, Philippines.
 
+Live website: https://huggingface.co/spaces/jpacilo/equitree
+
 **Interactive write-up:** [`site/`](site/), a static page with the problem, the
 method, the results and the caveats, with the maths of each measure worked
 through in small interactive examples. Preview it with `make serve`.
