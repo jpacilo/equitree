@@ -70,7 +70,7 @@ p b { color: var(--ink); font-weight: 600; }
 section { padding: 56px 0 24px; border-top: 1px solid var(--grid); }
 .intro { padding-bottom: 48px; }
 footer { border-top: 1px solid var(--grid); margin-top: 48px; padding-top: 24px; }
-footer p { font-size: 13px; color: var(--muted); }
+footer p { font-size: 13px; color: var(--muted); text-wrap: pretty; }
 footer p b { color: var(--ink-2); }
 
 /* Layout rhythm: prose never sits alone at half width. It either pairs with a
